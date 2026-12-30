@@ -1,4 +1,4 @@
-# vrp-lean
+# VRP Lean
 
 Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 
@@ -115,7 +115,7 @@ for a reader to judge.
 
 ## AI use
 
-The definitions and proofs were written with an AI assistant (Claude).
+The definitions and demonstrations were produced with the support of an AI assistant (Claude) and validated by Guilherme Zeni.
 
 ## License
 
