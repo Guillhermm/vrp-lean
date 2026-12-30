@@ -314,7 +314,7 @@ example : Lambert.unknown 1 49 π (125 * π) = 0 ∧
   have h0 : Tof.TF 0 0 = π / 2 := by simp [Tof.TF]
   have hu : Lambert.unknown 1 49 π (125 * π) = 0 := by
     have h := Lambert.unknown_spec (r₁ := 1) (r₂ := 49) (φ := π) (d := 125 * π) one_pos (by norm_num) (by norm_num)
-      ⟨pi_pos.le, by linarith [pi_pos]⟩ (by positivity)
+      (by positivity)
     rw [hl, hs, h250] at h
     have e : Tof.TF (Lambert.unknown 1 49 π (125 * π)) 0 = Tof.TF 0 0 := by
       rw [h.2, h0]
@@ -332,6 +332,38 @@ example : Lambert.unknown 1 49 π (125 * π) = 0 ∧
   rw [Lambert.transferCost, e1, e2, sqrt_sq (by norm_num), sqrt_sq (by norm_num), Lambert.hohmannCost, h75, h7, sqrt_one,
     show (7 : ℝ) / 5 / 1 - 1 / 1 = 2 / 5 by norm_num, show (7 : ℝ) / 5 / 49 - 1 / 7 = -(4 / 35) by norm_num, abs_neg,
     abs_of_pos (by norm_num), abs_of_pos (by norm_num)]
+
+/-- The depot at radius 1 and one target at radius 49, with periods 2π and 686π. -/
+noncomputable def twoBodies : Bodies (Fin 1) where
+  radius i := if i = none then 1 else 49
+  longitude _ := 0
+  motion i := if i = none then 1 else 1 / 343
+  radius_pos i := by split_ifs <;> norm_num
+  radius_ne i j hij := by
+    rcases i with _ | i <;> rcases j with _ | j
+    · exact absurd rfl hij
+    · simp
+    · simp
+    · exact absurd (congrArg some (Subsingleton.elim i j)) hij
+
+/-- One cell for the whole horizon, priced at the Hohmann cost, under the convention that leaves angle `π` undefined. -/
+noncomputable example : Cells Unit (jumpMission.withCost twoBodies.costOffPi ⊤) :=
+  twoBodies.cells jumpMission twoBodies.costOffPi ⊤ (fun i j _ t d _ => twoBodies.cost_le_costOffPi i j t d)
+    (fun _ => 0) (fun _ => 2) (fun _ h0 h2 => ⟨(), h0, h2⟩) (fun i _ j _ => i ≠ j)
+    (fun i _ j _ => Lambert.hohmannCost (twoBodies.radius i) (twoBodies.radius j)) (fun _ _ _ _ h => h)
+    (fun _ _ _ _ _ => .floor le_rfl) fun _ _ _ _ h h' => absurd h h'
+
+/-- A number above the floor, 1 against 18/35, certified over departures and durations by splitting: one half has an
+enclosure above it, the other is outside the set. -/
+example (Ω : Set (ℝ × ℝ)) (hΩ : ∀ p ∈ Ω, p.1 ≤ 1)
+    (h : ∀ p : ℝ × ℝ, p.1 ≤ 1 → 1 ≤ twoBodies.value none (some 0) p) : twoBodies.Certified none (some 0) Ω 1 :=
+  .split 1 (fun _ => {p | p.1 ≤ 1}) (fun _ => 1) (fun p hp => ⟨0, hΩ p hp⟩)
+    (fun _ => .enclosure ((fun p : ℝ × ℝ => (twoBodies.angle none (some 0) p.1 p.2, p.2)) '' {p | p.1 ≤ 1})
+      (fun p hp => ⟨p, hp, rfl⟩) fun a ⟨p, hp, e⟩ => by rw [← e]; exact h p hp) fun _ => le_rfl
+
+/-- An empty box has every bound. -/
+example : twoBodies.Certified none (some 0) ∅ 1000 :=
+  .split 0 Fin.elim0 Fin.elim0 (fun _ h => absurd h (Set.notMem_empty _)) (fun m => m.elim0) fun m => m.elim0
 
 end Real
 
@@ -358,5 +390,32 @@ end Real
 
 /-- info: 'VRP.Bodies.hohmann_le_leg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Bodies.hohmann_le_leg
+
+/-- info: 'VRP.Tof.TFx_neg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.TFx_neg
+
+/-- info: 'VRP.Tof.hasDerivAt_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.hasDerivAt_root
+
+/-- info: 'VRP.Lambert.hasDerivAt_transferCost' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.hasDerivAt_transferCost
+
+/-- info: 'VRP.Lambert.le_transferCost' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.le_transferCost
+
+/-- info: 'VRP.Lambert.unknown_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.unknown_mem
+
+/-- info: 'VRP.Lambert.transferCost_scale' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.transferCost_scale
+
+/-- info: 'VRP.Bodies.exists_rates' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Bodies.exists_rates
+
+/-- info: 'VRP.Bodies.Certified.le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Bodies.Certified.le
+
+/-- info: 'VRP.Bodies.cells' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Bodies.cells
 
 end VRP

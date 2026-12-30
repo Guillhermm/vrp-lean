@@ -14,6 +14,9 @@ import VrpLean.Lambert
 import VrpLean.TimeOfFlight
 import VrpLean.LambertCost
 import VrpLean.Orbital
+import VrpLean.RootRate
+import VrpLean.CostRate
+import VrpLean.Certificate
 import VrpLean.BoxBound
 import VrpLean.Envelope
 import VrpLean.Limit

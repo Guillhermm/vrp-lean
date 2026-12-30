@@ -28,6 +28,9 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `TimeOfFlight` | The time of flight of the form strictly decreases in the unknown, across the parabolic case; every positive duration has exactly one root; two evaluations enclose the roots of a whole box | `VRP.Tof.strictAntiOn_TF`, `VRP.Tof.existsUnique_root`, `VRP.Tof.root_mem_box` |
 | `LambertCost` | The cost of a transfer as a function of the two radii, the angle and the duration, and its Hohmann floor | `VRP.Lambert.transferCost`, `VRP.Lambert.unknown_spec`, `VRP.Lambert.hohmann_le_transferCost` |
 | `Orbital` | The same cost in a mission, with the angle given by the dates and the motion of the bodies; prices raised to the Hohmann floor stay valid | `VRP.Bodies.cost`, `VRP.Bodies.hohmann_le_leg`, `VRP.Bodies.raise` |
+| `RootRate` | The derivative of the time of flight in the unknown is strictly negative, at the parabola too, so the root is differentiable in the angle and the duration | `VRP.Tof.TFx_neg`, `VRP.Tof.hasDerivAt_root` |
+| `CostRate` | Closed formulas for how fast the cost changes with the angle and the duration, and the box bounds they give; two evaluations enclose the unknown over a box | `VRP.Lambert.hasDerivAt_transferCost`, `VRP.Lambert.le_transferCost`, `VRP.Lambert.unknown_mem` |
+| `Certificate` | Every number produced by the steps of the certified procedure (floor, enclosure, mean value, splitting) is a lower bound of the cost over its box, and prices obtained this way give valid cells | `VRP.Bodies.Certified.le`, `VRP.Bodies.cells` |
 | `BoxBound` | A few computed values, with bounds on their error and on how fast the cost changes, give a lower bound over a whole box; bounds on pieces give a bound on the box | `VRP.sampled_bound`, `VRP.cover_bound` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
@@ -50,8 +53,9 @@ problem, which may be below the real one. The hypotheses on the cells are in `Ti
 - The running maximum of the bounds a solver reports.
 - That the time of flight of `TimeOfFlight` is the duration of the actual arc, which the paper cites from the
   literature. So `transferCost` is the cost given by the formula.
-- Prices computed for each box: the evaluations and their error bounds enter as hypotheses.
-- The derivatives that would give the rates of change `sampled_bound` asks for (`SlowOn`).
+- The numbers themselves. The steps of `Certificate` take the enclosures of the cost and of its two rates as hypotheses;
+  the program computes them with ball arithmetic (Arb), which is trusted, not verified here. The series form it uses
+  near the parabola is not here either.
 
 ## Sources and related work
 

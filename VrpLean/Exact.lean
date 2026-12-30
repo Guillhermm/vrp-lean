@@ -133,6 +133,16 @@ theorem Mission.optimum_mono [Fintype K] (hle : ∀ i j t d, P.Domain t d → δ
     S.nodup, S.assigned, S.capacity, fun k => (WithTop.coe_le_coe.2 (trip k)).trans (S.budget k)⟩
     (EReal.coe_le_coe_iff.2 (Finset.sum_le_sum fun k _ => trip k))
 
+/-- A number below the cost everywhere is below the regularized cost. -/
+theorem Mission.le_envelope_of_forall_le {i j : Option V} {x t d : ℝ}
+    (h : ∀ t d, P.Domain t d → (x : WithTop ℝ) ≤ δ i j t d) : (x : WithTop ℝ) ≤ P.envelope δ i j t d := by
+  cases hy : P.envelope δ i j t d with
+  | top => exact le_top
+  | coe y =>
+    refine WithTop.coe_le_coe.2 (le_of_forall_pos_le_add fun ε hε => ?_)
+    obtain ⟨t', d', hD, -, -, hle⟩ := Mission.near_of_envelope hy ε hε
+    exact WithTop.coe_le_coe.1 ((h t' d' hD).trans hle)
+
 /-- Where the cost is lower semicontinuous on the domain, the envelope changes nothing. -/
 theorem Mission.le_envelope {i j : Option V} {t d : ℝ} (hl : ∀ y : ℝ, (y : WithTop ℝ) < δ i j t d →
       ∃ ε > 0, ∀ t' d', P.Domain t' d' → |t' - t| < ε → |d' - d| < ε → (y : WithTop ℝ) < δ i j t' d') :

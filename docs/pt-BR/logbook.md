@@ -61,3 +61,13 @@ Foi preciso baixar a parte de cálculo da Mathlib, 627 arquivos. O espaço livre
 O custo deixou de ser uma função qualquer. Agora é a soma das duas queimas da fórmula, com o ângulo calculado pelas datas e pelo movimento dos corpos, como no artigo. O piso de Hohmann vale para ele nas duas convenções do artigo para o ângulo de 180 graus.
 
 O teste: raios 1 e 49, posições opostas, duração 125π, que é meio período da elipse entre as duas órbitas. A incógnita dá 0 e o custo é exatamente o de Hohmann. Isso confere a escala do tempo da fórmula em um caso conhecido.
+
+### Passo 14. A rapidez do custo
+Para a cota por amostras valer, é preciso saber quão rápido o custo varia. Isso pede derivar a incógnita, que só é conhecida como solução de uma equação. A comparação do passo 12, feita com mais cuidado, mostra que o tempo de voo desce com inclinação sempre negativa, inclusive no caso parabólico, em que a fórmula geral divide zero por zero. Daí sai a derivada da incógnita e, por regra da cadeia, a do custo. A raiz quadrada de cada queima não dá problema porque o piso de Hohmann a mantém longe de zero.
+
+### Passo 15. O certificado de cada caixa
+O programa do artigo calcula a cota de uma caixa com quatro tipos de passo: o piso de Hohmann, uma avaliação direta, o valor médio a partir de um ponto e a divisão em pedaços. Em Lean, um certificado é uma sequência desses passos, em qualquer ordem. O teorema diz que todo número obtido assim é uma cota de verdade, e que preços desse tipo servem para a relaxação. A prova da validade da missão, feita no passo 6, passa a valer para o custo da mecânica orbital.
+
+Duas coisas ficam como hipótese declarada: que as contas do programa estão certas (elas usam uma biblioteca de aritmética com intervalos) e que a fórmula dá a duração do arco físico, fato que o artigo cita.
+
+Um tropeço: a primeira prova desse teorema estourou o tempo do Lean, porque ele tentava abrir a fórmula do custo inteira para comparar duas expressões iguais. Dizer explicitamente quais eram resolveu.

@@ -6,8 +6,9 @@ import Mathlib.Algebra.Order.Floor.Ring
 # The mission between bodies on circular orbits
 
 `Bodies.cost` is the arc cost of the interplanetary paper: the transfer angle comes from the departure time, the duration
-and the motion of the two bodies, and the cost is `Lambert.transferCost` at that angle. The time unit is the one that
-makes the gravitational parameter 1. At angle `π` the paper keeps two conventions, the value of the formula
+and the motion of the two bodies, and the cost is `Lambert.transferCost` at that angle. That this formula gives the burns
+of the physical arc is a fact the paper cites, not proved here. The time unit is the one that makes the gravitational
+parameter 1. At angle `π` the paper keeps two conventions, the value of the formula
 (`Bodies.cost`) or an undefined transfer (`Bodies.costOffPi`). The Hohmann floor holds under both.
 -/
 
@@ -15,7 +16,8 @@ open Real Set
 
 namespace VRP
 
-/-- Bodies on circular orbits in one plane: radius, longitude at time 0 and angular speed. -/
+/-- Bodies on circular orbits in one plane, moving in the positive sense: radius, longitude at time 0 and angular speed.
+The angular speed is free data, as in the paper, where it may be a rounded number; it enters only through the angle. -/
 structure Bodies (V : Type*) where
   radius : Option V → ℝ
   longitude : Option V → ℝ
@@ -23,9 +25,11 @@ structure Bodies (V : Type*) where
   radius_pos : ∀ i, 0 < radius i
   radius_ne : ∀ i j, i ≠ j → radius i ≠ radius j
 
+variable {V K : Type*}
+
 namespace Bodies
 
-variable {V K : Type*} (B : Bodies V)
+variable (B : Bodies V)
 
 /-- The angle from the position of `i` at departure to that of `j` at arrival, between 0 and `2 π`. -/
 noncomputable def angle (i j : Option V) (t d : ℝ) : ℝ :=
@@ -60,18 +64,26 @@ theorem cost_le_costOffPi (i j : Option V) (t d : ℝ) : B.cost i j t d ≤ B.co
   · exact le_top
   · exact le_rfl
 
-theorem hohmann_le_cost {i j : Option V} (hij : i ≠ j) (t d : ℝ) :
+theorem floor_cost {i j : Option V} (hij : i ≠ j) (t d : ℝ) :
     ((Lambert.hohmannCost (B.radius i) (B.radius j) : ℝ) : WithTop ℝ) ≤ B.cost i j t d :=
   WithTop.coe_le_coe.2 (Lambert.hohmann_le_transferCost (B.radius_pos i) (B.radius_pos j) (B.radius_ne i j hij)
     ⟨(B.angle_mem i j t d).1, (B.angle_mem i j t d).2.le⟩)
 
-/-- Any mission whose cost is at least the Lambert cost, so under both conventions, has transfers at least as costly as
-the Hohmann transfer. -/
-theorem hohmann_le_leg (P : Mission V K ℝ) {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ} {limit : WithTop ℝ}
-    (hδ : ∀ i j t d, B.cost i j t d ≤ δ i j t d) (i j : Option V) (t t' : ℝ) (hij : i ≠ j)
-    (h : (P.withCost δ limit).Leg i j t t') :
+theorem floor_costOffPi {i j : Option V} (hij : i ≠ j) (t d : ℝ) :
+    ((Lambert.hohmannCost (B.radius i) (B.radius j) : ℝ) : WithTop ℝ) ≤ B.costOffPi i j t d :=
+  (B.floor_cost hij t d).trans (B.cost_le_costOffPi i j t d)
+
+end Bodies
+
+/-- If the cost is nowhere below the Hohmann floor, allowed transfers respect it. The hypothesis holds for both conventions
+(`Bodies.floor_cost`, `Bodies.floor_costOffPi`) and for their regularized costs (`Mission.le_envelope_of_forall_le`). -/
+theorem Bodies.hohmann_le_leg (B : Bodies V) (P : Mission V K ℝ) {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ}
+    {limit : WithTop ℝ} (hδ : ∀ i j, i ≠ j → ∀ t d, P.Domain t d →
+      ((Lambert.hohmannCost (B.radius i) (B.radius j) : ℝ) : WithTop ℝ) ≤ δ i j t d) (i j : Option V) (t t' : ℝ)
+    (hij : i ≠ j) (h : (P.withCost δ limit).Leg i j t t') :
     Lambert.hohmannCost (B.radius i) (B.radius j) ≤ (P.withCost δ limit).cost i j t (t' - t) := by
-  have hp := (B.hohmann_le_cost hij t (t' - t)).trans (hδ i j t (t' - t))
+  have hp := hδ i j hij t (t' - t) ⟨h.start_nonneg, by rw [add_sub_cancel]; exact h.le_horizon, h.durationMin_le,
+    h.le_durationMax⟩
   obtain ⟨x, hx⟩ := WithTop.ne_top_iff_exists.1 h.admissible.1
   have hc : (P.withCost δ limit).cost i j t (t' - t) = x := by simp [Mission.withCost, ← hx]
   rw [hc]
@@ -79,11 +91,11 @@ theorem hohmann_le_leg (P : Mission V K ℝ) {δ : Option V → Option V → ℝ
   exact WithTop.coe_le_coe.1 hp
 
 /-- Cell prices raised to the Hohmann floor stay valid. -/
-noncomputable def raise {C : Type*} (P : Mission V K ℝ) {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ}
-    {limit : WithTop ℝ} (hδ : ∀ i j t d, B.cost i j t d ≤ δ i j t d) (N : Cells C (P.withCost δ limit)) :
+noncomputable def Bodies.raise {C : Type*} (B : Bodies V) (P : Mission V K ℝ)
+    {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ} {limit : WithTop ℝ}
+    (hδ : ∀ i j, i ≠ j → ∀ t d, P.Domain t d →
+      ((Lambert.hohmannCost (B.radius i) (B.radius j) : ℝ) : WithTop ℝ) ≤ δ i j t d) (N : Cells C (P.withCost δ limit)) :
     Cells C (P.withCost δ limit) :=
   N.raise (fun i j => Lambert.hohmannCost (B.radius i) (B.radius j)) (B.hohmann_le_leg P hδ)
-
-end Bodies
 
 end VRP
