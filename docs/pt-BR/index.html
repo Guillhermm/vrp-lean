@@ -116,6 +116,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li><a href="#valid">O limite inferior é válido</a></li>
 <li><a href="#refine">O ótimo da relaxação não diminui com células menores</a></li>
 <li><a href="#converge">Aonde o limite chega quando as células encolhem</a></li>
+<li><a href="#orbital">O custo de uma viagem entre dois corpos</a></li>
 </ol></li>
 <li><a href="#mapa">O que está provado e o que vem depois</a></li>
 <li><a href="#conferir">Como conferir</a></li>
@@ -140,7 +141,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <p>No problema de roteamento de veículos (VRP, <i lang="en">Vehicle Routing Problem</i>), quem pensa na operação vê rotas: listas de clientes em ordem. Quem escreve um modelo inteiro vê variáveis 0 ou 1 e desigualdades. O projeto prova que, com demandas positivas, as duas visões descrevem as mesmas soluções, e um compilador confere cada passo da prova.</p>
 <p>Os primeiros resultados são clássicos: as restrições centrais são de Miller, Tucker e Zemlin, de 1960. Vale a pena conferi-los por máquina porque eles vão sustentar artigos, a começar por um sobre roteamento de naves entre planetas, em que o custo de cada viagem muda com a data. Quando a base está verificada, só a parte que vem depois precisa de exame.</p>
 <p>Nem a verificação em Lean dessa base é inédita. Dois outros repositórios já provam partes dela: <a href="https://github.com/google-deepmind/formal-papers">formal-papers</a> prova que as restrições MTZ descrevem percursos únicos, o caso de um só veículo, e <a href="https://github.com/bernalde/sequence-routing-formulations">sequence-routing-formulations</a> prova que uma rota tem horário válido exatamente quando o horário mais cedo serve.</p>
-<p>Os últimos passos já são do artigo sobre naves: o projeto prova que um limite inferior calculado com o tempo dividido em intervalos vale para o problema original, supondo que os preços e os descartes usados no cálculo estejam corretos. Prova também a que valor esse limite chega quando os intervalos encolhem.</p>
+<p>Os últimos passos já são do artigo sobre naves: o projeto prova que um limite inferior calculado com o tempo dividido em intervalos vale para o problema original, supondo que os preços e os descartes usados no cálculo estejam corretos. Prova também a que valor esse limite chega quando os intervalos encolhem, e escreve o custo de uma viagem pelas datas.</p>
 </section>
 
 <section aria-labelledby="lean">
@@ -209,7 +210,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 
 <section aria-labelledby="provas">
 <h2 id="provas">4. O caminho das provas</h2>
-<p>São nove passos. O primeiro só define; os outros oito contêm teoremas, todos <span class="tag done">provados</span>. De 4a a 4e, o assunto são modelos clássicos de roteamento. De 4f a 4i, o problema interplanetário, com hipóteses que são ditas em cada passo.</p>
+<p>São dez passos. O primeiro só define; os outros nove contêm teoremas, todos <span class="tag done">provados</span>. De 4a a 4e, o assunto são modelos clássicos de roteamento. De 4f a 4i, o problema interplanetário, com hipóteses que são ditas em cada passo. O passo 4j escreve o custo de uma viagem entre dois corpos.</p>
 
 <h3 id="basic">4a. Rotas viáveis <span class="src">(Basic.lean)</span></h3>
 <p>O problema: antes de provar algo sobre “soluções viáveis”, é preciso fixar o que isso quer dizer. Os quatro casos abaixo estão nos testes.</p>
@@ -661,7 +662,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li>Alvo (<code>V</code>): o corpo a visitar, no papel do cliente. O corpo de partida é o depósito.</li>
 <li>Célula de tempo (<code>C</code>): um dos intervalos em que o tempo é dividido.</li>
 </ul>
-<div class="note"><p>O que é suposto, e não provado: o custo de cada viagem é uma função qualquer, e os passos 4f a 4i não usam mecânica orbital. Que os preços usados na relaxação não passam dos custos reais, e que nenhuma ligação possível foi descartada, são hipóteses dos teoremas. Quem usa os teoremas precisa garanti-las por fora.</p></div>
+<div class="note"><p>O que é suposto, e não provado: o custo de cada viagem é uma função qualquer, e os passos 4f a 4i não usam mecânica orbital. O <a href="#orbital">passo 4j</a> escreve um custo concreto. Que os preços usados na relaxação não passam dos custos reais, e que nenhuma ligação possível foi descartada, são hipóteses dos teoremas. Quem usa os teoremas precisa garanti-las por fora.</p></div>
 
 <h3 id="cells">4f. A rede de células e a forma das soluções <span class="src">(CellNetwork.lean)</span></h3>
 <p>O problema: com o tempo em células, uma solução deixa de ser uma lista de paradas e vira um conjunto de variáveis 0 ou 1. É preciso garantir que esse conjunto ainda descreve uma viagem.</p>
@@ -1146,6 +1147,257 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li><code>(𝓝 (P.withCost δ limit).optimum)</code> é o que muda na conclusão: o limite é o ótimo do problema com o custo <code>δ</code>, e não com o regularizado.</li>
 </ul>
 <div class="note"><p>O que o teorema não diz. Não há velocidade: nada informa quantas células bastam para chegar a uma distância dada do limite. E ele fala do ótimo da relaxação, não do número que um solver devolve; nada garante que o solver chegue a esse ótimo no tempo disponível. Além disso, <code>exists_tight</code> mostra que os preços existem, sem ensinar a calculá-los.</p></div>
+
+<h3 id="orbital">4j. O custo de uma viagem entre dois corpos <span class="src">(Hohmann.lean, Lambert.lean, TimeOfFlight.lean, LambertCost.lean, Orbital.lean, BoxBound.lean)</span></h3>
+<p>O problema: até aqui, o custo de uma transferência foi uma função qualquer, e os preços das células foram supostos corretos. Para calcular preços de verdade, é preciso dizer que função é essa. Este passo a escreve, para corpos em órbitas circulares no mesmo plano e de raios diferentes, e prova três coisas sobre ela: um piso, que o cálculo tem sempre uma única resposta e como cercar essa resposta em uma caixa inteira.</p>
+<h4>Queimas, e por que a data importa</h4>
+<p>No espaço, quem está em órbita não gasta combustível para continuar nela. Gasta para mudar de velocidade. Uma queima é uma mudança de velocidade feita ao ligar o motor por pouco tempo, tratada aqui como instantânea. O custo de uma viagem é a soma dos tamanhos de duas queimas: uma para deixar a velocidade do corpo de partida, outra para adotar a do corpo de chegada. Entre as duas a nave segue sem motor, em uma trajetória decidida só pela gravidade do centro, como o Sol.</p>
+<figure>
+<svg viewBox="0 0 330 236" role="img" aria-label="Duas órbitas circulares e a meia elipse de Hohmann que vai da interna à externa"><circle class="arc" style="stroke:var(--soft);stroke-width:1.25" cx="165" cy="118" r="40"/><circle class="arc" style="stroke:var(--soft);stroke-width:1.25" cx="165" cy="118" r="100.0"/><path class="arc a" d="M205,118 A70.0,63.25 0 0 0 65.0,118"/><circle class="dep" cx="165.0" cy="118.0" r="4"/><circle class="pt ha" cx="205.0" cy="118.0" r="5"/><circle class="pt ha" cx="65.0" cy="118.0" r="5"/><circle class="node a" cx="191.6" cy="21.6" r="5"/><text class="" x="219.0" y="118.0">D</text><text class="sub" x="39.0" y="108.0">alvo</text><text class="sub" x="39.0" y="124.0">chega</text><text class="sub" x="257.6" y="17.6">alvo na saída</text></svg>
+<figcaption>Transferência de Hohmann entre órbitas de raios 1 e 2,5, em escala. O ponto do meio é o centro. A nave sai de D e chega ao alvo do lado oposto, depois de meia volta de uma elipse que encosta nas duas órbitas. O círculo vazio é onde o alvo está quando a nave parte.</figcaption>
+</figure>
+<p>A figura mostra por que a data importa. O alvo também se move. Só em certas datas ele chega ao lado oposto junto com a nave. Em outra data, o encontro se dá em outro ponto, a trajetória é outra, e as queimas também. O custo depende da partida e da duração, e não só do tamanho das órbitas.</p>
+<p>A trajetória da figura é a transferência de Hohmann, a mais barata com duas queimas entre duas órbitas circulares. O modelo só permite duas, uma na saída e outra na chegada. Com três ou mais, existem viagens mais baratas entre órbitas muito afastadas; elas ficam fora do problema.</p>
+<p>Um exemplo com contas exatas usa raios 1 e 49. As unidades são escolhidas para que um corpo no raio <i>r</i> tenha velocidade 1/√<i>r</i>. Os corpos andam a 1 e a 1/7. As duas velocidades da elipse de Hohmann saem de um só número, <i>g</i>. Para raios <i>a</i> e <i>b</i>, ele é √(2<i>ab</i>/(<i>a</i> + <i>b</i>)), e a velocidade em cada ponta é <i>g</i> dividido pelo raio dali. A próxima seção explica de onde vem essa fórmula.</p>
+<div class="math"><p><i>g</i> = √(2 · 1 · 49/50) = √(49/25) = 7/5</p><p>velocidades da elipse: 7/5 dividido por 1, que é 7/5, e 7/5 dividido por 49, que é 1/35</p><p>queima na saída: 7/5 − 1 = 2/5</p><p>queima na chegada: 1/7 − 1/35 = 4/35</p><p>custo: 2/5 + 4/35 = 18/35, cerca de 0,514</p></div>
+<h4>O piso de Hohmann</h4>
+<p>Para provar que nenhuma trajetória custa menos, bastam duas quantidades que não mudam enquanto o motor está desligado. A energia é metade do quadrado da velocidade menos 1/<i>r</i>. O momento angular é o raio vezes a parte da velocidade perpendicular à direção do centro: mede quanto a nave gira em torno dele. Sabendo as duas, sabe-se em cada raio o tamanho da velocidade e quanto dela é giro.</p>
+<p>O número <i>g</i> do exemplo é o momento angular da elipse de Hohmann. Nas duas pontas ela encosta nas órbitas, então a velocidade é toda perpendicular à direção do centro e vale <i>g</i>/<i>a</i> e <i>g</i>/<i>b</i>. A energia é a mesma nas duas pontas, e essa igualdade determina <i>g</i>:</p>
+<div class="math"><p><i>g</i>²/(2<i>a</i>²) − 1/<i>a</i> = <i>g</i>²/(2<i>b</i>²) − 1/<i>b</i></p><p>passando os termos com <i>g</i> para um lado e dividindo por 1/<i>a</i> − 1/<i>b</i>: <i>g</i>²(1/<i>a</i> + 1/<i>b</i>)/2 = 1</p><p><i>g</i>² = 2<i>ab</i>/(<i>a</i> + <i>b</i>)</p></div>
+<p class="src">VrpLean/Hohmann.lean, a trajetória, a queima ao quadrado e o piso da soma (só o enunciado)</p>
+<pre tabindex="0"><code>structure OnArc (v : State R) (E h r : R) : Prop where
+  energy : (v.radial ^ 2 + v.along ^ 2 + v.normal ^ 2) / 2 - 1 / r = E
+  momentum : r ^ 2 * (v.along ^ 2 + v.normal ^ 2) = h ^ 2</code></pre>
+<pre tabindex="0"><code>def burnSq (v : State R) (s : R) : R :=
+  v.radial ^ 2 + (v.along - s) ^ 2 + v.normal ^ 2</code></pre>
+<pre tabindex="0"><code>theorem State.floor_total (o : Orbits a b sa sb g) (hh : 0 ≤ h) (hv : v.OnArc E h a) (hw : w.OnArc E h b) {p q : R}
+    (hp : 0 ≤ p) (hq : 0 ≤ q) (hpv : p ^ 2 = v.burnSq sa) (hqw : q ^ 2 = w.burnSq sb) :
+    |g / a - sa| + |g / b - sb| ≤ p + q := by</code></pre>
+<ul class="read">
+<li><code>v.radial</code>, <code>v.along</code> e <code>v.normal</code> são as três partes da velocidade: para longe do centro, no sentido do movimento do corpo, e para fora do plano. <code>OnArc</code> diz que a nave, no raio <i>r</i>, tem energia <i>E</i> e momento angular <i>h</i>. Em Lean, <i lang="en">arc</i> é a trajetória, e não a ligação entre clientes dos passos clássicos.</li>
+<li><code>v.radial ^ 2 + (v.along - s) ^ 2 + v.normal ^ 2</code> é o quadrado da queima: o tamanho da diferença entre a velocidade da nave e a do corpo. Só nesta definição a letra <code>s</code> é a velocidade do corpo. No texto ela se escreve <i>v<sub>a</sub></i> para o corpo no raio <i>a</i>, que é <code>sa</code> em Lean.</li>
+<li><code>(hv : v.OnArc E h a) (hw : w.OnArc E h b)</code> é a única hipótese sobre a trajetória: nas duas pontas, a energia e o momento são os mesmos. Forma, plano e duração são livres.</li>
+<li><code>|g / a - sa| + |g / b - sb| ≤ p + q</code> é a conclusão. À esquerda estão as duas queimas de Hohmann, com <i>g</i> o momento angular daquela elipse; à direita, as da trajetória. <code>State.floor_inner</code> e <code>State.floor_outer</code> dizem o mesmo de cada queima.</li>
+</ul>
+<details>
+<summary>Demonstração do piso, para a queima da órbita interna</summary>
+<ol class="steps">
+<li><p>Escrever a queima com <i>E</i> e <i>h</i>. Com <i>a</i> o raio interno, <i>b</i> o externo e <i>v<sub>a</sub></i> = 1/√<i>a</i> a velocidade do corpo interno, o quadrado da queima é pelo menos 2<i>E</i> + 3/<i>a</i> − 2<i>v<sub>a</sub></i><i>h</i>/<i>a</i>.</p>
+<p class="why">Por que vale: abrindo o quadrado, a velocidade total sai da energia, e a parte no sentido do corpo não passa de <i>h</i>/<i>a</i>. Trajetórias inclinadas ou no sentido contrário só aumentam a queima.</p>
+<p class="why">Para quê: restam dois números, <i>E</i> e <i>h</i>, no lugar de todas as trajetórias.</p></li>
+<li><p>Usar que a trajetória toca os dois raios: em cada raio <i>r</i>, 2<i>E</i> ≥ <i>h</i>²/<i>r</i>² − 2/<i>r</i>.</p>
+<p class="why">Por que vale: o quadrado da parte radial da velocidade não é negativo.</p>
+<p class="why">Para quê: limita a energia por baixo, e sobra só <i>h</i>.</p></li>
+<li><p>Se <i>h</i> é pelo menos o momento <i>g</i> de Hohmann, juntar o item 1 com o item 2 no raio interno. O quadrado da queima é pelo menos</p>
+<div class="math"><p><i>h</i>²/<i>a</i>² − 2/<i>a</i> + 3/<i>a</i> − 2<i>v<sub>a</sub></i><i>h</i>/<i>a</i></p><p>= <i>h</i>²/<i>a</i>² − 2<i>v<sub>a</sub></i><i>h</i>/<i>a</i> + <i>v<sub>a</sub></i>²</p><p>= (<i>h</i>/<i>a</i> − <i>v<sub>a</sub></i>)²</p></div>
+<p class="why">Por que vale: 3/<i>a</i> − 2/<i>a</i> é 1/<i>a</i>, que é <i>v<sub>a</sub></i>². Além disso, <i>h</i>/<i>a</i> ≥ <i>g</i>/<i>a</i> ≥ <i>v<sub>a</sub></i>, porque <i>g</i>² ≥ <i>a</i>. Então esse quadrado não é menor que (<i>g</i>/<i>a</i> − <i>v<sub>a</sub></i>)², o de Hohmann.</p>
+<p class="why">Para quê: encerra o caso de muito giro.</p></li>
+<li><p>Se <i>h</i> é menor que <i>g</i>, juntar o item 1 com o item 2 no raio externo. O quadrado da queima é pelo menos</p>
+<div class="math"><p><i>F</i>(<i>h</i>) = <i>h</i>²/<i>b</i>² − 2/<i>b</i> + 3/<i>a</i> − 2<i>v<sub>a</sub></i><i>h</i>/<i>a</i></p></div>
+<p class="why">Por que vale: são as mesmas duas desigualdades, com <i>r</i> = <i>b</i> na segunda.</p>
+<p class="why">Para quê: falta comparar <i>F</i>(<i>h</i>) com o valor de Hohmann.</p></li>
+<li><p>Conferir que <i>F</i>(<i>g</i>) é o valor de Hohmann, (<i>g</i>/<i>a</i> − <i>v<sub>a</sub></i>)².</p>
+<p class="why">Por que vale: a energia da elipse é igual nas duas pontas, então <i>g</i>²/<i>b</i>² − 2/<i>b</i> pode ser trocado por <i>g</i>²/<i>a</i>² − 2/<i>a</i>. O resto é a conta do item 3, com <i>g</i> no lugar de <i>h</i>.</p>
+<p class="why">Para quê: basta agora mostrar que <i>F</i>(<i>h</i>) ≥ <i>F</i>(<i>g</i>).</p></li>
+<li><p>Subtrair e pôr <i>g</i> − <i>h</i> em evidência.</p>
+<div class="math"><p><i>F</i>(<i>h</i>) − <i>F</i>(<i>g</i>) = (<i>h</i>² − <i>g</i>²)/<i>b</i>² + 2<i>v<sub>a</sub></i>(<i>g</i> − <i>h</i>)/<i>a</i></p><p>= (<i>g</i> − <i>h</i>) · (2<i>v<sub>a</sub></i>/<i>a</i> − (<i>g</i> + <i>h</i>)/<i>b</i>²)</p></div>
+<p class="why">Por que vale: <i>h</i>² − <i>g</i>² é −(<i>g</i> − <i>h</i>)(<i>g</i> + <i>h</i>). O primeiro fator é positivo. O segundo não é negativo: <i>g</i> + <i>h</i> é menor que 2<i>g</i>, e <i>g</i>/<i>b</i>² ≤ <i>v<sub>a</sub></i>/<i>a</i>. Esta última vem de <i>g</i>² ≤ <i>b</i>, que dá <i>g</i>/<i>b</i>² ≤ 1/(<i>b</i>√<i>b</i>) ≤ 1/(<i>a</i>√<i>a</i>).</p>
+<p class="why">Para quê: encerra o caso de pouco giro. A queima externa se trata do mesmo modo, trocando os papéis dos raios, e a soma dá <code>State.floor_total</code>.</p></li>
+</ol>
+</details>
+
+<h4>O problema de Lambert</h4>
+<p>As datas dizem de onde a nave sai, aonde chega e quanto tempo tem. Achar a trajetória com esses três dados é o problema de Lambert. A fórmula de Lancaster e Blanchard, da literatura, reduz a busca a um único número <i>x</i>, maior que −1. Este <i>x</i> não tem relação com as variáveis de arco dos passos clássicos. Cada valor dá uma trajetória diferente entre as mesmas duas posições, com a sua duração.</p>
+<p>O valor de <i>x</i> diz o tipo da trajetória, porque a energia é −(1 − <i>x</i>²)/<i>s</i>, em que <i>s</i> é metade do perímetro do triângulo formado pelo centro e pelas duas posições:</p>
+<ul>
+<li><i>x</i> &lt; 1: energia negativa. A trajetória é um pedaço de elipse, e a nave continua presa ao centro. Em <i>x</i> = 0 a energia é a menor possível.</li>
+<li><i>x</i> = 1: energia zero. É uma parábola, a fronteira entre ficar preso e escapar.</li>
+<li><i>x</i> &gt; 1: energia positiva. É uma hipérbole, rápida o bastante para nunca mais voltar.</li>
+</ul>
+<p>O piso de Hohmann vale para todo <i>x</i>, mesmo para um que não acerte a duração. A razão é que a prova do piso só usa energia e momento iguais nas duas pontas, e a fórmula dá isso para qualquer <i>x</i>. Um erro no cálculo de <i>x</i> não põe o custo abaixo do piso.</p>
+<p class="src">VrpLean/Lambert.lean, a velocidade na saída e um dos resultados que ligam a fórmula à trajetória (só o enunciado)</p>
+<pre tabindex="0"><code>def depart (r₁ γ l ρ κ x y : R) : State R where
+  radial := γ * ((l * y - x) - ρ * (l * y + x)) / r₁
+  along := γ * (κ * (y + l * x)) / r₁
+  normal := 0</code></pre>
+<pre tabindex="0"><code>theorem depart_onArc (h : Chord r₁ r₂ p q c s m γ) (hy : y ^ 2 = 1 - (m * p / s) ^ 2 * (1 - x ^ 2)) :
+    (depart r₁ γ (m * p / s) ((r₁ - r₂) / c) (2 * m * q / c) x y).OnArc (-(1 - x ^ 2) / s)
+      (momentum γ (m * p / s) (2 * m * q / c) x y) r₁ := by</code></pre>
+<ul class="read">
+<li><code>radial := γ * ((l * y - x) - ρ * (l * y + x)) / r₁</code> e <code>along := γ * (κ * (y + l * x)) / r₁</code> são a velocidade em função de <i>x</i>. As outras letras estão na tabela abaixo.</li>
+<li><code>OnArc (-(1 - x ^ 2) / s)</code> diz que essa velocidade é a de uma trajetória com a energia dada acima. <code>arrive_onArc</code> diz o mesmo na chegada, com a mesma energia e o mesmo momento.</li>
+<li><code>Lambert.through</code> confere que a curva que sai da primeira posição passa pela segunda, e <code>Lambert.floor</code> é o piso para essas velocidades.</li>
+</ul>
+
+<div class="scroll"><table>
+<thead><tr><th scope="col">Letra</th><th scope="col">O que é</th></tr></thead>
+<tbody>
+<tr><td><i>r</i>₁, <i>r</i>₂</td><td>os raios da saída e da chegada</td></tr>
+<tr><td><i>c</i></td><td>a distância em linha reta entre as duas posições</td></tr>
+<tr><td><i>s</i></td><td>(<i>r</i>₁ + <i>r</i>₂ + <i>c</i>)/2, metade do perímetro do triângulo</td></tr>
+<tr><td><i>p</i>, <i>q</i></td><td>o cosseno e o seno de metade do ângulo entre as posições</td></tr>
+<tr><td><i>m</i></td><td>√(<i>r</i>₁<i>r</i>₂)</td></tr>
+<tr><td><i>γ</i></td><td>√(<i>s</i>/2)</td></tr>
+<tr><td><i>l</i></td><td><i>mp</i>/<i>s</i></td></tr>
+<tr><td><i>ρ</i></td><td>(<i>r</i>₁ − <i>r</i>₂)/<i>c</i></td></tr>
+<tr><td><i>κ</i></td><td>2<i>mq</i>/<i>c</i></td></tr>
+<tr><td><i>y</i></td><td>√(1 − <i>l</i>²(1 − <i>x</i>²)), a única que depende de <i>x</i></td></tr>
+</tbody></table></div>
+<p>As fórmulas da velocidade são citadas da literatura. Daqui em diante só voltam <i>x</i>, <i>y</i>, <i>l</i>, <i>s</i> e os raios r₁ e r₂.</p>
+
+<h4>A equação do tempo tem uma única solução</h4>
+<p>Falta escolher o <i>x</i> que acerta a duração. A função <code>TF</code> dá o tempo de voo de cada <i>x</i>, em uma escala própria. Ela tem outro argumento, <i>l</i>, entre −1 e 1, que resume o ângulo entre as posições: positivo para menos de 180 graus, zero em 180, negativo para mais.</p>
+<figure>
+<svg viewBox="0 0 320 206" role="img" aria-label="Curva do tempo de voo, que desce quando x cresce"><path class="rail" d="M40,180 H306.5"/><path class="rail" d="M40,180 V20"/><text class="sub" x="40.0" y="194.0">−1</text><text class="sub" x="122.0" y="194.0">0</text><text class="sub" x="204.0" y="194.0">1</text><text class="sub" x="286.0" y="194.0">2</text><text class="sub" x="25.0" y="140.0">1</text><text class="sub" x="25.0" y="100.0">2</text><text class="sub" x="25.0" y="60.0">3</text><text class="sub" x="25.0" y="20.0">4</text><text class="sub" x="316.5" y="180.0"><tspan font-style="italic">x</tspan></text><path class="arc dash" style="stroke:var(--soft)" d="M204,180 V48.0"/><text class="sub" x="42.0" y="8.0">TF</text><text class="sub" x="204.0" y="36.0">parábola</text><text class="sub" x="158.9" y="64.0">elipse</text><text class="sub" x="254.8" y="64.0">hipérbole</text><path class="arc b dash" d="M40,140 H149.7 V180"/><path class="arc a" d="M81.0,27.9 L82.6,35.9 L84.3,43.1 L85.9,49.8 L87.6,55.9 L89.2,61.5 L90.8,66.7 L92.5,71.5 L94.1,76.0 L95.8,80.1 L97.4,84.0 L99.0,87.6 L100.7,91.0 L102.3,94.1 L104.0,97.1 L105.6,99.9 L107.2,102.6 L108.9,105.0 L110.5,107.4 L112.2,109.6 L113.8,111.7 L115.4,113.7 L117.1,115.6 L118.7,117.4 L120.4,119.2 L122.0,120.8 L123.6,122.4 L125.3,123.8 L126.9,125.3 L128.6,126.6 L130.2,127.9 L131.8,129.2 L133.5,130.4 L135.1,131.5 L136.8,132.6 L138.4,133.7 L140.0,134.7 L141.7,135.7 L143.3,136.7 L145.0,137.6 L146.6,138.4 L148.2,139.3 L149.9,140.1 L151.5,140.9 L153.2,141.7 L154.8,142.4 L156.4,143.1 L158.1,143.8 L159.7,144.5 L161.4,145.1 L163.0,145.7 L164.6,146.3 L166.3,146.9 L167.9,147.5 L169.6,148.0 L171.2,148.6 L172.8,149.1 L174.5,149.6 L176.1,150.1 L177.8,150.6 L179.4,151.0 L181.0,151.5 L182.7,151.9 L184.3,152.3 L186.0,152.7 L187.6,153.1 L189.2,153.5 L190.9,153.9 L192.5,154.3 L194.2,154.7 L195.8,155.0 L197.4,155.4 L199.1,155.7 L200.7,156.0 L202.4,156.4 L204.0,156.7 L205.6,157.0 L207.3,157.3 L208.9,157.6 L210.6,157.8 L212.2,158.1 L213.8,158.4 L215.5,158.7 L217.1,158.9 L218.8,159.2 L220.4,159.4 L222.0,159.7 L223.7,159.9 L225.3,160.2 L227.0,160.4 L228.6,160.6 L230.2,160.8 L231.9,161.0 L233.5,161.2 L235.2,161.5 L236.8,161.7 L238.4,161.9 L240.1,162.0 L241.7,162.2 L243.4,162.4 L245.0,162.6 L246.6,162.8 L248.3,163.0 L249.9,163.1 L251.6,163.3 L253.2,163.5 L254.8,163.6 L256.5,163.8 L258.1,164.0 L259.8,164.1 L261.4,164.3 L263.0,164.4 L264.7,164.6 L266.3,164.7 L268.0,164.8 L269.6,165.0 L271.2,165.1 L272.9,165.3 L274.5,165.4 L276.2,165.5 L277.8,165.7 L279.4,165.8 L281.1,165.9 L282.7,166.0 L284.4,166.1 L286.0,166.3 L287.6,166.4 L289.3,166.5 L290.9,166.6 L292.6,166.7 L294.2,166.8 L295.8,166.9 L297.5,167.0 L299.1,167.1 L300.8,167.2 L302.4,167.3 L304.0,167.4"/><circle class="pt hb" cx="149.7" cy="140.0" r="5"/></svg>
+<figcaption><code>TF</code> para <i>l</i> = 0,5, calculada pela definição. A curva desce sempre. Por isso cada duração, como 1, é atingida em um só <i>x</i>, aqui perto de 0,337. À esquerda da linha tracejada a trajetória é uma elipse; à direita, uma hipérbole.</figcaption>
+</figure>
+<p class="src">VrpLean/TimeOfFlight.lean, a definição e os dois resultados (só os enunciados)</p>
+<pre tabindex="0"><code>noncomputable def Y (x l : ℝ) : ℝ := √(1 - l ^ 2 * (1 - x ^ 2))</code></pre>
+<pre tabindex="0"><code>noncomputable def TF (x l : ℝ) : ℝ :=
+  if x &lt; 1 then (arccos (x * Y x l + l * (1 - x ^ 2)) / √(1 - x ^ 2) - x + l * Y x l) / (1 - x ^ 2)
+  else if x = 1 then 2 / 3 * (1 - l ^ 3)
+  else (log (x * Y x l + l * (1 - x ^ 2) + √(x ^ 2 - 1) * (Y x l - l * x)) / √(x ^ 2 - 1) - x + l * Y x l) /
+    (1 - x ^ 2)</code></pre>
+<pre tabindex="0"><code>theorem strictAntiOn_TF (h1 : -1 ≤ l) (h2 : l &lt; 1) : StrictAntiOn (fun x =&gt; TF x l) (Ioi (-1)) := by</code></pre>
+<pre tabindex="0"><code>theorem existsUnique_root {t : ℝ} (h1 : -1 &lt; l) (h2 : l &lt; 1) (ht : 0 &lt; t) : ∃! x, -1 &lt; x ∧ TF x l = t := by</code></pre>
+<ul class="read">
+<li><code>if x &lt; 1 then</code> abre o caso da elipse, <code>else if x = 1 then 2 / 3 * (1 - l ^ 3)</code> é a parábola, e o último é a hipérbole. <code>arccos</code> devolve o ângulo que tem o cosseno dado, e <code>log</code> é o logaritmo natural.</li>
+<li><code>StrictAntiOn (fun x =&gt; TF x l) (Ioi (-1))</code> diz que o tempo diminui de verdade quando <i>x</i> cresce, para todo <i>x</i> maior que −1, passando por 1.</li>
+<li><code>∃! x, -1 &lt; x ∧ TF x l = t</code> diz que cada duração positiva tem exatamente um <i>x</i>.</li>
+</ul>
+<p>O caminho direto seria variar <i>x</i> e medir como <code>TF</code> muda. Mas a definição tem três fórmulas, e as das pontas viram uma divisão de zero por zero perto de <i>x</i> = 1. A ideia é variar o outro argumento. Fixam-se dois valores <i>a</i> &lt; <i>b</i> de <i>x</i> e acompanha-se a diferença <code>TF a l - TF b l</code> enquanto <i>l</i> vai de −1 a 1. Quer-se mostrar que ela é positiva. Em <i>l</i>, a inclinação de <code>TF</code>, isto é, quanto ela muda por unidade de <i>l</i>, é a mesma expressão nos três casos: −2<i>l</i>²/<i>y</i>. A demonstração começa por aí.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 290 146" role="img" aria-label="Diferença entre os tempos de x = 0.2 e x = 0.8, conforme l"><path class="rail" d="M40,118.0 H260"/><path class="rail" d="M40,118.0 V14"/><path class="arc a" d="M40.0,22.0 L42.2,33.2 L44.4,40.6 L46.6,46.0 L48.8,50.2 L51.0,53.5 L53.2,56.1 L55.4,58.3 L57.6,60.2 L59.8,61.7 L62.0,63.0 L64.2,64.1 L66.4,65.0 L68.6,65.8 L70.8,66.4 L73.0,67.0 L75.2,67.5 L77.4,67.9 L79.6,68.2 L81.8,68.5 L84.0,68.8 L86.2,69.0 L88.4,69.2 L90.6,69.3 L92.8,69.4 L95.0,69.6 L97.2,69.6 L99.4,69.7 L101.6,69.8 L103.8,69.8 L106.0,69.9 L108.2,69.9 L110.4,69.9 L112.6,69.9 L114.8,70.0 L117.0,70.0 L119.2,70.0 L121.4,70.0 L123.6,70.0 L125.8,70.0 L128.0,70.0 L130.2,70.0 L132.4,70.0 L134.6,70.0 L136.8,70.0 L139.0,70.0 L141.2,70.0 L143.4,70.0 L145.6,70.0 L147.8,70.0 L150.0,70.0 L152.2,70.0 L154.4,70.0 L156.6,70.0 L158.8,70.0 L161.0,70.0 L163.2,70.0 L165.4,70.0 L167.6,70.0 L169.8,70.0 L172.0,70.0 L174.2,70.0 L176.4,70.0 L178.6,70.0 L180.8,70.0 L183.0,70.0 L185.2,70.0 L187.4,70.1 L189.6,70.1 L191.8,70.1 L194.0,70.1 L196.2,70.2 L198.4,70.2 L200.6,70.3 L202.8,70.4 L205.0,70.4 L207.2,70.6 L209.4,70.7 L211.6,70.8 L213.8,71.0 L216.0,71.2 L218.2,71.5 L220.4,71.8 L222.6,72.1 L224.8,72.5 L227.0,73.0 L229.2,73.6 L231.4,74.2 L233.6,75.0 L235.8,75.9 L238.0,77.0 L240.2,78.3 L242.4,79.8 L244.6,81.7 L246.8,83.9 L249.0,86.5 L251.2,89.8 L253.4,94.0 L255.6,99.4 L257.8,106.8 L260.0,118.0"/><text class="sub" x="40.0" y="134.0">−1</text><text class="sub" x="150.0" y="134.0">0</text><text class="sub" x="260.0" y="134.0">1</text><text class="sub" x="22.0" y="22.0">0,98</text><text class="sub" x="28.0" y="118.0">0</text><text class="sub" x="274.0" y="118.0"><tspan font-style="italic">l</tspan></text></svg><p><i>a</i> = 0,2 e <i>b</i> = 0,8<br>desce até 0 em <i>l</i> = 1</p></div>
+<div><svg viewBox="0 0 290 146" role="img" aria-label="Diferença entre os tempos de x = -0.4 e x = -0.2, conforme l"><path class="rail" d="M40,118.0 H260"/><path class="rail" d="M40,118.0 V14"/><path class="arc a" d="M40.0,58.7 L42.2,53.1 L44.4,50.0 L46.6,47.9 L48.8,46.5 L51.0,45.4 L53.2,44.6 L55.4,44.0 L57.6,43.5 L59.8,43.1 L62.0,42.8 L64.2,42.6 L66.4,42.3 L68.6,42.2 L70.8,42.0 L73.0,41.9 L75.2,41.8 L77.4,41.7 L79.6,41.6 L81.8,41.6 L84.0,41.5 L86.2,41.5 L88.4,41.5 L90.6,41.4 L92.8,41.4 L95.0,41.4 L97.2,41.4 L99.4,41.4 L101.6,41.3 L103.8,41.3 L106.0,41.3 L108.2,41.3 L110.4,41.3 L112.6,41.3 L114.8,41.3 L117.0,41.3 L119.2,41.3 L121.4,41.3 L123.6,41.3 L125.8,41.3 L128.0,41.3 L130.2,41.3 L132.4,41.3 L134.6,41.3 L136.8,41.3 L139.0,41.3 L141.2,41.3 L143.4,41.3 L145.6,41.3 L147.8,41.3 L150.0,41.3 L152.2,41.3 L154.4,41.3 L156.6,41.3 L158.8,41.3 L161.0,41.3 L163.2,41.3 L165.4,41.3 L167.6,41.3 L169.8,41.3 L172.0,41.3 L174.2,41.3 L176.4,41.3 L178.6,41.3 L180.8,41.3 L183.0,41.3 L185.2,41.3 L187.4,41.3 L189.6,41.3 L191.8,41.3 L194.0,41.3 L196.2,41.3 L198.4,41.3 L200.6,41.3 L202.8,41.2 L205.0,41.2 L207.2,41.2 L209.4,41.2 L211.6,41.2 L213.8,41.1 L216.0,41.1 L218.2,41.0 L220.4,41.0 L222.6,40.9 L224.8,40.8 L227.0,40.7 L229.2,40.6 L231.4,40.5 L233.6,40.3 L235.8,40.1 L238.0,39.8 L240.2,39.5 L242.4,39.1 L244.6,38.6 L246.8,38.0 L249.0,37.2 L251.2,36.1 L253.4,34.7 L255.6,32.6 L257.8,29.5 L260.0,23.9"/><text class="sub" x="40.0" y="134.0">−1</text><text class="sub" x="150.0" y="134.0">0</text><text class="sub" x="260.0" y="134.0">1</text><text class="sub" x="22.0" y="58.7">0,74</text><text class="sub" x="28.0" y="118.0">0</text><text class="sub" x="274.0" y="118.0"><tspan font-style="italic">l</tspan></text></svg><p><i>a</i> = −0,4 e <i>b</i> = −0,2<br>já começa positiva e não desce</p></div>
+</div>
+<figcaption>A diferença entre os dois tempos, calculada pela definição, com <i>l</i> na horizontal. As escalas verticais são diferentes.</figcaption>
+</figure>
+<details>
+<summary>Demonstração completa</summary>
+<ol class="steps">
+<li><p>Calcular a inclinação de <code>TF</code> em <i>l</i>. Escreva <i>u</i> = 1 − <i>x</i>² e <i>C</i> = <i>xy</i> + <i>lu</i>. Nas duas pontas, a definição tem a forma (<i>ψ</i>/<i>k</i> − <i>x</i> + <i>ly</i>)/<i>u</i>, em que <i>k</i> é a raiz de <i>u</i>, sem o sinal, e <i>ψ</i> é o arco cosseno ou o logaritmo.</p>
+<div class="math"><p><i>C</i> tem inclinação <i>u</i>(<i>y</i> − <i>lx</i>)/<i>y</i></p><p>1 − <i>C</i>² = <i>u</i>(<i>y</i> − <i>lx</i>)²</p><p><i>ψ</i>/<i>k</i> tem inclinação −1/<i>y</i></p><p><i>ly</i> tem inclinação <i>y</i> − <i>l</i>²<i>u</i>/<i>y</i> = (<i>y</i>² − <i>l</i>²<i>u</i>)/<i>y</i></p><p>soma, dividida por <i>u</i>: (−1 + <i>y</i>² − <i>l</i>²<i>u</i>)/(<i>uy</i>) = −2<i>l</i>²<i>u</i>/(<i>uy</i>) = −2<i>l</i>²/<i>y</i></p></div>
+<p class="why">Por que vale: a inclinação do arco cosseno é −1/√(1 − <i>C</i>²) vezes a de <i>C</i>. Pela segunda linha, a raiz é <i>k</i>(<i>y</i> − <i>lx</i>); o fator <i>y</i> − <i>lx</i> cancela, <i>u</i>/<i>k</i> é <i>k</i>, e a divisão por <i>k</i> deixa −1/<i>y</i>. Na hipérbole a conta é igual, com <i>C</i>² − 1 na raiz e os sinais trocados duas vezes. Na última linha entra <i>y</i>² = 1 − <i>l</i>²<i>u</i>. Na parábola, 2/3 · (1 − <i>l</i>³) tem inclinação −2<i>l</i>², e <i>y</i> é 1.</p>
+<p class="why">Para quê: uma só expressão no lugar de três, sem divisão por zero em <i>x</i> = 1.</p></li>
+<li><p>Calcular a inclinação da diferença em <i>l</i>: 2<i>l</i>²(1/<i>y<sub>b</sub></i> − 1/<i>y<sub>a</sub></i>).</p>
+<p class="why">Por que vale: a inclinação de uma diferença é a diferença das inclinações, e cada uma é −2<i>l</i>²/<i>y</i>.</p>
+<p class="why">Para quê: o sinal depende só de qual <i>y</i> é maior, e <i>y</i> cresce com <i>x</i>². O maior <i>y</i> é o do número mais distante de zero.</p></li>
+<li><p>Caso 0 ≤ <i>a</i> &lt; <i>b</i>: começar em <i>l</i> = 1, onde a diferença é 0.</p>
+<p class="why">Por que vale: em <i>l</i> = 1 as duas posições coincidem, e para <i>x</i> não negativo a definição dá tempo 0.</p>
+<p class="why">Para quê: é um valor conhecido, de onde se anda para trás.</p></li>
+<li><p>No mesmo caso, concluir que a diferença é positiva para <i>l</i> &lt; 1.</p>
+<p class="why">Por que vale: <i>b</i> está mais longe de zero, então <i>y<sub>b</sub></i> é o maior e a inclinação não é positiva. Para <i>l</i> entre 0 e 1 ela é negativa. Uma função que desce até 0 estava acima de 0 antes.</p>
+<p class="why">Para quê: o tempo de <i>a</i> é maior que o de <i>b</i>.</p></li>
+<li><p>Caso <i>a</i> &lt; <i>b</i> ≤ 0: começar em <i>l</i> = −1, onde a diferença já é positiva.</p>
+<p class="why">Por que vale: ali o tempo é π dividido por (1 − <i>x</i>²)√(1 − <i>x</i>²). Como <i>a</i> está mais longe de zero, o seu divisor é menor e o tempo é maior.</p>
+<p class="why">Para quê: o valor em <i>l</i> = 1 não serve de partida quando <i>x</i> é negativo; o da outra ponta serve.</p></li>
+<li><p>No mesmo caso, concluir que ela continua positiva.</p>
+<p class="why">Por que vale: agora <i>y<sub>a</sub></i> é o maior, e a inclinação não é negativa. A diferença não desce.</p>
+<p class="why">Para quê: fecha os dois casos em que <i>a</i> e <i>b</i> estão do mesmo lado de zero.</p></li>
+<li><p>Caso <i>a</i> &lt; 0 &lt; <i>b</i>: passar por 0.</p>
+<p class="why">Por que vale: o tempo de <i>a</i> é maior que o de 0, e o de 0 é maior que o de <i>b</i>.</p>
+<p class="why">Para quê: agora <code>TF</code> diminui em todo o intervalo, e duas soluções diferentes são impossíveis.</p></li>
+<li><p>Mostrar que perto de <i>x</i> = −1 o tempo passa de qualquer duração <i>t</i>.</p>
+<p class="why">Por que vale: escolha <i>x</i> negativo com 1 − <i>x</i>² = 1/(<i>t</i> + 8). Em <i>l</i> = −1, pela fórmula do item 5, o tempo é pelo menos π(<i>t</i> + 8). Para esse <i>x</i>, <i>y</i> é maior que 1/2, então a inclinação em <i>l</i> não passa de 4 em tamanho. De −1 até <i>l</i> há no máximo 2, e o tempo cai no máximo 8. Sobra pelo menos π(<i>t</i> + 8) − 8, que é maior que <i>t</i>.</p>
+<p class="why">Para quê: dá um <i>x</i> com tempo grande demais.</p></li>
+<li><p>Mostrar que para <i>x</i> grande o tempo fica abaixo de qualquer duração positiva.</p>
+<p class="why">Por que vale: em <i>l</i> = 1 o tempo é 0. Como <i>y</i> é pelo menos <i>x</i> vezes o tamanho de <i>l</i>, a inclinação não passa de 2/<i>x</i> em tamanho. De <i>l</i> até 1 há no máximo 2, então o tempo é no máximo 4/<i>x</i>.</p>
+<p class="why">Para quê: dá um <i>x</i> com tempo pequeno demais.</p></li>
+<li><p>Mostrar que <code>TF</code> não tem saltos em <i>x</i>, nem em <i>x</i> = 1.</p>
+<p class="why">Por que vale: para <i>x</i> &lt; 1 a fórmula é uma conta com funções sem saltos e sem divisão por zero. De 1 em diante usa-se uma comparação, o teorema <code>lipschitz</code>: para dois valores <i>a</i> ≤ <i>b</i>, ambos de 1/2 para cima, os tempos diferem no máximo 16(<i>b</i>² − <i>a</i>²). Ela sai da inclinação do item 2, que também limita quanto a diferença pode crescer a partir do 0 em <i>l</i> = 1. Quando <i>b</i> se aproxima de <i>a</i>, a diferença vai a 0.</p>
+<p class="why">Para quê: uma função sem saltos passa por todos os valores do meio, e a duração <i>t</i> está no meio. Com a unicidade, dá <code>existsUnique_root</code>.</p></li>
+</ol>
+<p>Um teorema à parte, <code>Tof.cosh_branch</code>, confere a terceira fórmula com a do artigo. O artigo define <i>ψ</i> como o número positivo cujo cosseno hiperbólico, (<i>e<sup>ψ</sup></i> + <i>e</i><sup>−<i>ψ</i></sup>)/2, é <i>xy</i> + <i>l</i>(1 − <i>x</i>²). O logaritmo é esse número.</p>
+</details>
+<p>A mesma ideia serve para uma caixa inteira. Suponha que <i>l</i> fique entre 0,3 e 0,5 e a duração, na escala de <code>TF</code>, entre 1 e 1,3. São infinitos problemas, cada um com o seu <i>x</i>. Duas contas cercam todos.</p>
+<figure>
+<svg viewBox="0 0 320 212" role="img" aria-label="Duas curvas do tempo de voo cruzando a faixa de durações entre 0,05 e 0,45"><rect class="win" x="45.0" y="96.0" width="247.5" height="45.0"/><path class="rail" d="M45.0,186.0 H292.5"/><path class="rail" d="M45.0,186.0 V21.0"/><text class="sub" x="45.0" y="10.0">TF</text><text class="sub" x="28.0" y="141.0">1</text><text class="sub" x="26.0" y="96.0">1,3</text><text class="sub" x="94.5" y="200.0">0,05</text><text class="sub" x="226.5" y="200.0">0,45</text><text class="sub" x="302.5" y="186.0"><tspan font-style="italic">x</tspan></text><path class="arc b dash" d="M94.5,186.0 V83.1"/><path class="arc b dash" d="M226.5,186.0 V145.9"/><path class="arc a" d="M61.5,42.2 L64.8,45.6 L68.1,48.8 L71.4,52.0 L74.7,55.1 L78.0,58.2 L81.3,61.1 L84.6,64.0 L87.9,66.8 L91.2,69.6 L94.5,72.3 L97.8,75.0 L101.1,77.6 L104.4,80.1 L107.7,82.6 L111.0,85.0 L114.3,87.4 L117.6,89.7 L120.9,92.0 L124.2,94.2 L127.5,96.4 L130.8,98.5 L134.1,100.6 L137.4,102.6 L140.7,104.7 L144.0,106.6 L147.3,108.6 L150.6,110.5 L153.9,112.3 L157.2,114.2 L160.5,116.0 L163.8,117.7 L167.1,119.4 L170.4,121.1 L173.7,122.8 L177.0,124.4 L180.3,126.1 L183.6,127.6 L186.9,129.2 L190.2,130.7 L193.5,132.2 L196.8,133.7 L200.1,135.1 L203.4,136.5 L206.7,137.9 L210.0,139.3 L213.3,140.7 L216.6,142.0 L219.9,143.3 L223.2,144.6 L226.5,145.9 L229.8,147.1 L233.1,148.3 L236.4,149.6 L239.7,150.7 L243.0,151.9 L246.3,153.1 L249.6,154.2 L252.9,155.3 L256.2,156.4 L259.5,157.5 L262.8,158.6 L266.1,159.6 L269.4,160.7 L272.7,161.7 L276.0,162.7"/><path class="arc a" d="M61.5,53.0 L64.8,56.4 L68.1,59.6 L71.4,62.8 L74.7,65.9 L78.0,69.0 L81.3,71.9 L84.6,74.8 L87.9,77.7 L91.2,80.4 L94.5,83.1 L97.8,85.8 L101.1,88.4 L104.4,90.9 L107.7,93.4 L111.0,95.8 L114.3,98.2 L117.6,100.5 L120.9,102.7 L124.2,105.0 L127.5,107.1 L130.8,109.3 L134.1,111.4 L137.4,113.4 L140.7,115.4 L144.0,117.4 L147.3,119.3 L150.6,121.2 L153.9,123.1 L157.2,124.9 L160.5,126.7 L163.8,128.4 L167.1,130.2 L170.4,131.9 L173.7,133.5 L177.0,135.2 L180.3,136.8 L183.6,138.3 L186.9,139.9 L190.2,141.4 L193.5,142.9 L196.8,144.3 L200.1,145.8 L203.4,147.2 L206.7,148.6 L210.0,149.9 L213.3,151.3 L216.6,152.6 L219.9,153.9 L223.2,155.2 L226.5,156.5 L229.8,157.7 L233.1,158.9 L236.4,160.1 L239.7,161.3 L243.0,162.4 L246.3,163.6 L249.6,164.7 L252.9,165.8 L256.2,166.9 L259.5,168.0 L262.8,169.0 L266.1,170.1 L269.4,171.1 L272.7,172.1 L276.0,173.1"/><circle class="pt hb" cx="94.5" cy="83.1" r="5"/><circle class="pt hb" cx="226.5" cy="145.9" r="5"/></svg>
+<figcaption>As curvas de <i>l</i> = 0,3 (cima) e <i>l</i> = 0,5 (baixo), calculadas pela definição. A faixa horizontal são as durações. Em <i>x</i> = 0,05 a curva de baixo vale 1,386, acima da faixa. Em <i>x</i> = 0,45 a de cima vale 0,968, abaixo da faixa. Todas as soluções estão entre 0,05 e 0,45.</figcaption>
+</figure>
+<p>Funciona porque <code>TF</code> também não aumenta quando <i>l</i> cresce: a inclinação −2<i>l</i>²/<i>y</i> nunca é positiva. Se em <i>x</i> = 0,05 até a curva mais baixa está acima da faixa, todas estão, e a solução fica à direita. Do outro lado, o argumento é o mesmo.</p>
+<pre tabindex="0"><code>theorem root_mem_box {a b l₀ l₁ t₀ t₁ t : ℝ} (h0 : -1 ≤ l₀) (h1 : l₁ ≤ 1) (hl : l ∈ Icc l₀ l₁) (hl1 : l &lt; 1)
+    (ht : t ∈ Icc t₀ t₁) (ha : -1 &lt; a) (hb : -1 &lt; b) (hx : -1 &lt; x) (h : TF x l = t) (hta : t₁ &lt; TF a l₁)
+    (htb : TF b l₀ &lt; t₀) : x ∈ Ioo a b := by</code></pre>
+<ul class="read">
+<li><code>(hta : t₁ &lt; TF a l₁)</code> é a primeira conta: em <i>a</i>, com o maior <i>l</i>, o tempo passa da maior duração.</li>
+<li><code>(htb : TF b l₀ &lt; t₀)</code> é a segunda: em <i>b</i>, com o menor <i>l</i>, o tempo não chega à menor duração.</li>
+<li><code>x ∈ Ioo a b</code> é a conclusão: a solução está entre <i>a</i> e <i>b</i>.</li>
+</ul>
+
+<h4>O custo com datas</h4>
+<p>Agora o custo pode ser escrito inteiro. As datas dão o ângulo entre a posição de saída e a de chegada. O ângulo e os raios dão <i>l</i>. A duração dá <i>x</i>. A fórmula dá as velocidades, e a soma das duas queimas é o custo.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 196" role="img" aria-label="Custo pela data de partida, sempre acima do piso de Hohmann"><path class="rail" d="M42.0,160 H292.0"/><path class="rail" d="M42.0,160 V16.0"/><path class="arc b dash" d="M42.0,139.0 H292.0"/><path class="arc a" d="M42.0,139.0 L43.2,139.0 L44.5,138.9 L45.8,138.8 L47.0,138.6 L48.2,138.4 L49.5,138.1 L50.8,137.8 L52.0,137.4 L53.2,137.0 L54.5,136.5 L55.8,136.0 L57.0,135.4 L58.2,134.8 L59.5,134.2 L60.8,133.5 L62.0,132.8 L63.2,132.1 L64.5,131.3 L65.8,130.5 L67.0,129.7 L68.2,128.9 L69.5,128.0 L70.8,127.1 L72.0,126.2 L73.2,125.2 L74.5,124.3 L75.8,123.3 L77.0,122.3 L78.2,121.3 L79.5,120.2 L80.8,119.1 L82.0,118.1 L83.2,117.0 L84.5,115.8 L85.8,114.7 L87.0,113.6 L88.2,112.4 L89.5,111.2 L90.8,110.0 L92.0,108.8 L93.2,107.6 L94.5,106.4 L95.8,105.1 L97.0,103.8 L98.2,102.6 L99.5,101.3 L100.8,100.0 L102.0,98.7 L103.2,97.4 L104.5,96.1 L105.8,94.7 L107.0,93.4 L108.2,92.0 L109.5,90.7 L110.7,89.3 L112.0,88.0 L113.3,86.6 L114.5,85.2 L115.8,83.8 L117.0,82.4 L118.2,81.0 L119.5,79.6 L120.8,78.2 L122.0,76.8 L123.2,75.4 L124.5,74.0 L125.8,72.5 L127.0,71.1 L128.2,69.7 L129.5,68.3 L130.8,66.8 L132.0,65.4 L133.2,64.0 L134.5,62.5 L135.8,61.1 L137.0,59.7 L138.2,58.2 L139.5,56.8 L140.8,55.4 L142.0,54.0 L143.2,52.5 L144.5,51.1 L145.8,49.7 L147.0,48.3 L148.2,46.9 L149.5,45.5 L150.8,44.1 L152.0,42.7 L153.2,41.3 L154.5,39.9 L155.8,38.5 L157.0,37.1 L158.2,35.8 L159.5,34.4 L160.8,33.1 L162.0,31.7 L163.2,30.4 L164.5,29.0 L165.8,27.7 L167.0,26.4"/><path class="arc a" d="M167.0,28.9 L168.2,31.1 L169.5,33.4 L170.8,35.7 L172.0,38.0 L173.2,40.3 L174.5,42.6 L175.8,44.9 L177.0,47.2 L178.2,49.5 L179.5,51.8 L180.7,54.0 L182.0,56.2 L183.3,58.4 L184.5,60.6 L185.8,62.7 L187.0,64.7 L188.2,66.8 L189.5,68.7 L190.8,70.7 L192.0,72.6 L193.2,74.4 L194.5,76.2 L195.8,78.0 L197.0,79.7 L198.2,81.3 L199.5,82.9 L200.7,84.5 L202.0,86.0 L203.2,87.5 L204.5,89.0 L205.8,90.4 L207.0,91.7 L208.2,93.1 L209.5,94.4 L210.7,95.6 L212.0,96.8 L213.2,98.0 L214.5,99.2 L215.8,100.3 L217.0,101.4 L218.2,102.5 L219.5,103.5 L220.8,104.6 L222.0,105.6 L223.2,106.5 L224.5,107.5 L225.8,108.4 L227.0,109.3 L228.2,110.2 L229.5,111.1 L230.8,111.9 L232.0,112.8 L233.2,113.6 L234.5,114.4 L235.8,115.2 L237.0,116.0 L238.2,116.8 L239.5,117.5 L240.8,118.3 L242.0,119.0 L243.2,119.7 L244.5,120.4 L245.8,121.1 L247.0,121.8 L248.2,122.5 L249.5,123.2 L250.8,123.9 L252.0,124.5 L253.2,125.2 L254.5,125.8 L255.8,126.5 L257.0,127.1 L258.2,127.7 L259.5,128.4 L260.8,129.0 L262.0,129.6 L263.2,130.2 L264.5,130.8 L265.8,131.3 L267.0,131.9 L268.2,132.5 L269.5,133.0 L270.8,133.6 L272.0,134.1 L273.2,134.6 L274.5,135.1 L275.8,135.5 L277.0,136.0 L278.2,136.4 L279.5,136.8 L280.8,137.2 L282.0,137.6 L283.2,137.9 L284.5,138.2 L285.8,138.4 L287.0,138.6 L288.2,138.8 L289.5,138.9 L290.8,139.0 L292.0,139.0"/><text class="sub" x="26.0" y="160.0">0</text><text class="sub" x="26.0" y="100.0">1</text><text class="sub" x="26.0" y="40.0">2</text><text class="sub" x="42.0" y="174.0">0</text><text class="sub" x="101.4" y="174.0">2</text><text class="sub" x="160.9" y="174.0">4</text><text class="sub" x="220.3" y="174.0">6</text><text class="sub" x="279.8" y="174.0">8</text><text class="sub" x="167.0" y="128.0">piso</text><text class="sub" x="167.0" y="190.0">partida</text><text class="sub" x="42.0" y="6.0">custo</text></svg><p>uma volta completa das posições</p></div>
+<div><svg viewBox="0 0 320 196" role="img" aria-label="O pico ampliado: o custo salta de 2,23 para 2,19"><path class="rail" d="M60.0,150.0 H280.0"/><path class="rail" d="M60.0,150.0 V25.0"/><path class="arc a" d="M85.7,145.7 L89.3,141.3 L93.0,136.8 L96.7,132.3 L100.3,127.9 L104.0,123.4 L107.7,119.0 L111.3,114.6 L115.0,110.1 L118.7,105.7 L122.3,101.3 L126.0,96.9 L129.7,92.5 L133.3,88.1 L137.0,83.7 L140.7,79.3 L144.3,75.0 L148.0,70.6 L151.7,66.2 L155.3,61.9 L159.0,57.5 L162.7,53.2 L166.3,48.8 L170.0,44.5"/><path class="arc a" d="M170.0,78.7 L173.7,86.1 L177.3,93.6 L181.0,101.0 L184.7,108.5 L188.3,116.0 L192.0,123.5 L195.7,131.0 L199.3,138.6 L203.0,146.1"/><circle class="pt ha" cx="170.0" cy="44.5" r="5"/><circle class="node a" cx="170.0" cy="78.7" r="5"/><text class="sub" x="38.0" y="150.0">2,10</text><text class="sub" x="38.0" y="108.3">2,15</text><text class="sub" x="38.0" y="66.7">2,20</text><text class="sub" x="38.0" y="25.0">2,25</text><text class="sub" x="60.0" y="166.0">3,91</text><text class="sub" x="170.0" y="166.0">4,21</text><text class="sub" x="280.0" y="166.0">4,51</text><text class="sub" x="170.0" y="188.0">partida</text><text class="sub" x="60.0" y="10.0">custo</text></svg><p>o pico, ampliado</p></div>
+</div>
+<figcaption>Raios 1 e 2,5, com cada corpo na velocidade da sua órbita. A duração é sempre 7,27, a da transferência da primeira figura. Na horizontal, a data de partida, até a mesma posição relativa se repetir. A linha tracejada é o piso de Hohmann, 0,350. Nas duas pontas as posições são opostas e o custo toca o piso. No pico, o ângulo passa de 0 para 360 graus, e o custo salta de 2,23 (ponto cheio) para 2,19 (ponto vazio). Valores calculados pela definição, fora do Lean.</figcaption>
+</figure>
+<p class="src">VrpLean/LambertCost.lean, a incógnita e o custo; VrpLean/Orbital.lean, o ângulo e o custo pelas datas</p>
+<pre tabindex="0"><code>noncomputable def unknown (d : ℝ) : ℝ :=
+  Classical.epsilon fun x =&gt; -1 &lt; x ∧ Tof.TF x (angleParameter r₁ r₂ φ) = √(2 / halfPerimeter r₁ r₂ φ ^ 3) * d</code></pre>
+<pre tabindex="0"><code>noncomputable def transferCost (d : ℝ) : ℝ :=
+  √((departure r₁ r₂ φ d).burnSq (1 / √r₁)) + √((arrival r₁ r₂ φ d).burnSq (1 / √r₂))</code></pre>
+<pre tabindex="0"><code>noncomputable def angle (i j : Option V) (t d : ℝ) : ℝ :=
+  2 * π * Int.fract ((B.longitude j - B.longitude i + B.motion j * (t + d) - B.motion i * t) / (2 * π))</code></pre>
+<pre tabindex="0"><code>noncomputable def cost (i j : Option V) (t d : ℝ) : WithTop ℝ :=
+  (Lambert.transferCost (B.radius i) (B.radius j) (B.angle i j t d) d : ℝ)</code></pre>
+<pre tabindex="0"><code>noncomputable def costOffPi (i j : Option V) (t d : ℝ) : WithTop ℝ :=
+  if B.angle i j t d = π then ⊤ else B.cost i j t d</code></pre>
+<ul class="read">
+<li><code>Tof.TF x (angleParameter r₁ r₂ φ) = √(2 / halfPerimeter r₁ r₂ φ ^ 3) * d</code> é a equação do tempo. O lado direito passa a duração <i>d</i> para a escala de <code>TF</code>. <code>Classical.epsilon</code> escolhe um <i>x</i> que a cumpra; <code>unknown_spec</code> prova que ele a cumpre quando a duração é positiva e os raios são diferentes, e, pela seção anterior, só há um.</li>
+<li><code>B.longitude</code> e <code>B.motion</code> são a posição angular de cada corpo no instante 0 e a velocidade com que ela cresce. Em Lean ela é um dado livre, sem ligação com o raio; a figura usa a da órbita. <code>Int.fract</code> joga fora as voltas inteiras, e o ângulo fica entre 0 e 2π, isto é, 360 graus. O modelo não considera trajetórias que dão uma volta a mais.</li>
+<li><code>if B.angle i j t d = π then ⊤ else B.cost i j t d</code> é a segunda convenção do artigo para 180 graus, explicada a seguir.</li>
+</ul>
+<p>O ângulo de 180 graus é especial. Com as posições opostas, elas e o centro ficam em uma reta, e infinitos planos passam por uma reta. A direção da viagem não sai só das posições. O artigo trabalha com duas convenções: em <code>Bodies.cost</code>, vale a fórmula, no plano das órbitas; em <code>Bodies.costOffPi</code>, o custo nesse ângulo é indefinido, o infinito do <a href="#converge">passo 4i</a>. O piso vale nas duas, porque a segunda nunca é menor que a primeira.</p>
+<pre tabindex="0"><code>theorem hohmann_le_leg (P : Mission V K ℝ) {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ} {limit : WithTop ℝ}
+    (hδ : ∀ i j t d, B.cost i j t d ≤ δ i j t d) (i j : Option V) (t t' : ℝ) (hij : i ≠ j)
+    (h : (P.withCost δ limit).Leg i j t t') :
+    Lambert.hohmannCost (B.radius i) (B.radius j) ≤ (P.withCost δ limit).cost i j t (t' - t) := by</code></pre>
+<ul class="read">
+<li><code>(hδ : ∀ i j t d, B.cost i j t d ≤ δ i j t d)</code> pede um custo que não fique abaixo do da fórmula. As duas convenções cumprem isso.</li>
+<li><code>Lambert.hohmannCost (B.radius i) (B.radius j) ≤ (P.withCost δ limit).cost i j t (t' - t)</code> é o piso, para toda transferência permitida. Com ele, <code>Bodies.raise</code> aumenta para o piso todo preço que estava abaixo, e as células continuam válidas no sentido do <a href="#valid">passo 4g</a>.</li>
+</ul>
+<p>O teste em Lean volta aos raios 1 e 49, com posições opostas e duração 125π. Essa duração é meia volta da elipse de Hohmann. Pela terceira lei de Kepler, nestas unidades, a volta inteira de uma elipse leva 2π<i>A</i>√<i>A</i>, em que <i>A</i> é a média entre o menor e o maior raio. Aqui <i>A</i> é (1 + 49)/2 = 25, e a volta leva 2π · 25 · 5 = 250π. A lei é citada, não provada em Lean. A equação do tempo deve então devolver a própria elipse.</p>
+<p class="src">VrpLeanTest.lean, só o enunciado</p>
+<pre tabindex="0"><code>example : Lambert.unknown 1 49 π (125 * π) = 0 ∧
+    Lambert.transferCost 1 49 π (125 * π) = Lambert.hohmannCost 1 49 := by</code></pre>
+<ul class="read">
+<li><code>Lambert.unknown 1 49 π (125 * π) = 0</code> diz que a incógnita é 0. O <i>l</i> também é 0, e <code>TF</code> em 0 e 0 vale π/2, que é 125π na escala certa: 125π dividido por 250.</li>
+<li><code>Lambert.transferCost 1 49 π (125 * π) = Lambert.hohmannCost 1 49</code> diz que o custo é exatamente o de Hohmann. O piso é atingido, e a escala do tempo está conferida nesse caso.</li>
+</ul>
+
+<h4>Da função ao preço: a cota por amostras</h4>
+<p>O preço de uma ligação precisa ficar abaixo do custo em toda a caixa, que tem infinitos pontos. Calcular em alguns pontos só basta se o custo não puder cair muito entre eles.</p>
+<figure>
+<svg viewBox="0 0 320 170" role="img" aria-label="Caixa com seis amostras e um ponto qualquer"><rect class="band" x="70" y="20" width="180" height="120"/><circle class="pt ha" cx="100.0" cy="50.0" r="5"/><circle class="pt ha" cx="100.0" cy="110.0" r="5"/><circle class="pt ha" cx="160.0" cy="50.0" r="5"/><circle class="pt ha" cx="160.0" cy="110.0" r="5"/><circle class="pt ha" cx="220.0" cy="50.0" r="5"/><circle class="pt ha" cx="220.0" cy="110.0" r="5"/><path class="arc b dash" d="M160,50 H182 V72"/><circle class="node b" cx="182.0" cy="72.0" r="4.5"/><text class="sub" x="160.0" y="156.0">partida</text><text class="sub" x="38.0" y="80.0">duração</text><text class="sub" x="130.0" y="66.0">0,5</text><path class="rail" d="M100,50 H160"/></svg>
+<figcaption>Uma caixa com seis amostras, separadas por 0,5 nas duas direções. Todo ponto da caixa, como o vazado, está a no máximo 0,25 de alguma amostra em cada direção.</figcaption>
+</figure>
+<p>Suponha que o custo mude no máximo 0,1 por unidade de partida e 0,2 por unidade de duração, que o menor valor calculado seja 0,6 e que o erro de cada conta seja no máximo 0,001. São números inventados para o exemplo.</p>
+<div class="math"><p>entre um ponto e a amostra mais próxima, o custo muda no máximo 0,1 · 0,25 + 0,2 · 0,25 = 0,075</p><p>em toda a caixa, o custo é pelo menos 0,6 − 0,001 − 0,075 = 0,524</p></div>
+<p class="src">VrpLean/BoxBound.lean, a hipótese de rapidez e o enunciado</p>
+<pre tabindex="0"><code>def SlowOn (B : Set (R × R)) (G : R × R → R) (M₁ M₂ : R) : Prop :=
+  ∀ a ∈ B, ∀ b ∈ B, G a - G b ≤ M₁ * |a.1 - b.1| + M₂ * |a.2 - b.2|</code></pre>
+<pre tabindex="0"><code>theorem sampled_bound {B : Set (R × R)} {G v : R × R → R} {M₁ M₂ h₁ h₂ ε L : R} (hG : SlowOn B G M₁ M₂)
+    (hM₁ : 0 ≤ M₁) (hM₂ : 0 ≤ M₂) {S : Finset (R × R)} (hS : ∀ a ∈ S, a ∈ B)
+    (near : ∀ b ∈ B, ∃ a ∈ S, |a.1 - b.1| ≤ h₁ / 2 ∧ |a.2 - b.2| ≤ h₂ / 2) (hv : ∀ a ∈ S, v a - G a ≤ ε)
+    (hL : ∀ a ∈ S, L ≤ v a - ε - (M₁ * h₁ + M₂ * h₂) / 2) : ∀ b ∈ B, L ≤ G b := by</code></pre>
+<ul class="read">
+<li><code>(hG : SlowOn B G M₁ M₂)</code> limita a rapidez: por unidade, no máximo <i>M</i>₁ na primeira direção e <i>M</i>₂ na segunda.</li>
+<li><code>(near : ∀ b ∈ B, ∃ a ∈ S, |a.1 - b.1| ≤ h₁ / 2 ∧ |a.2 - b.2| ≤ h₂ / 2)</code> pede uma amostra perto de cada ponto, a no máximo meia distância entre amostras.</li>
+<li><code>(hv : ∀ a ∈ S, v a - G a ≤ ε)</code> limita o erro da conta. Aqui <code>ε</code> é esse erro, e não o erro de preço do passo 4i.</li>
+<li><code>∀ b ∈ B, L ≤ G b</code> é a conclusão: <i>L</i> é um limite inferior em toda a caixa. Serve de preço, e se o piso de Hohmann for maior, usa-se o piso.</li>
+</ul>
+<div class="note"><p>O que ainda é hipótese, ou está fora do que foi provado:</p>
+<ul>
+<li>Que <code>TF</code> é a duração física da trajetória. É um fato citado da literatura. O teste acima o confere em um caso só.</li>
+<li>Que energia e momento angular se conservam sem motor. Entra como descrição da trajetória, e não é deduzido da lei da gravidade.</li>
+<li>Que a nave sem motor segue a cônica (elipse, parábola ou hipérbole) da equação usada em <code>Lambert.through</code>, e que a velocidade de chegada da fórmula é a da nave nesse ponto. Dessa velocidade, em Lean só está provado que a energia e o momento coincidem com os da saída.</li>
+<li>A rapidez com que o custo muda. Faltam os números <i>M</i>₁ e <i>M</i>₂ para o custo da fórmula. Eles não podem existir em uma caixa que contenha o salto da figura: uma caixa assim precisa ser cortada ali, e <code>cover_bound</code> junta os limites dos pedaços.</li>
+<li>Os preços calculados. O erro de cada conta no computador entra como hipótese, e nenhum preço de uma instância real foi conferido em Lean.</li>
+<li>Que o limite do passo 4i é o ótimo real para este custo. O teorema pede um custo sem saltos para baixo, e isso não está provado aqui. O cálculo da figura indica que falha no salto. Na segunda convenção falha também em 180 graus: ali o custo é infinito, e ao lado é finito.</li>
+</ul></div>
 </section>
 
 <section aria-labelledby="mapa">
@@ -1162,11 +1414,13 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <tr><td>Validade<br><code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code></td><td><span class="tag done">provado</span></td><td>O limite inferior da relaxação vale para o problema real, supondo preços e descartes corretos.</td></tr>
 <tr><td>Refinamento<br><code>Refines.bound_le</code>, <code>Cells.refines_refine</code></td><td><span class="tag done">provado</span></td><td>O ótimo da relaxação não diminui com células menores, se os preços não caem e os descartes são herdados. Toda divisão mais fina pode ser consertada para cumprir isso.</td></tr>
 <tr><td>Convergência dos limites<br><code>tendsto_optimum</code>, <code>eventually_infeasible</code></td><td><span class="tag done">provado</span></td><td>Quando as células encolhem e os preços apertam, o ótimo da relaxação tende ao ótimo do problema com custo regularizado, que pode ser menor que o real. Os dois coincidem se o custo não tem saltos para baixo. As condições sobre células e preços (<code>Tight</code>) são hipótese, e podem ser cumpridas para qualquer custo não negativo (<code>exists_tight</code>).</td></tr>
-<tr><td>Piso de Hohmann<br><code>State.floor_inner</code>, <code>State.floor_outer</code>, <code>State.floor_total</code></td><td><span class="tag done">provado</span></td><td>Entre duas órbitas circulares, cada queima de um arco custa pelo menos a da transferência de Hohmann: a da órbita interna (<code>floor_inner</code>) e a da externa (<code>floor_outer</code>). Por isso a soma das duas também (<code>floor_total</code>). Que o arco conserva energia e momento angular é hipótese.</td></tr>
-<tr><td>Velocidades de Lambert<br><code>Lambert.floor</code></td><td><span class="tag done">provado</span></td><td>Uma fórmula conhecida dá as velocidades de um arco entre duas posições a partir de uma incógnita. Para qualquer valor dela, as queimas respeitam o piso de Hohmann. Que valor corresponde a uma duração dada ainda não está tratado.</td></tr>
+<tr><td>Piso de Hohmann<br><code>State.floor_inner</code>, <code>State.floor_outer</code>, <code>State.floor_total</code></td><td><span class="tag done">provado</span></td><td>Entre duas órbitas circulares, cada queima de uma trajetória custa pelo menos a da transferência de Hohmann: a da órbita interna (<code>floor_inner</code>) e a da externa (<code>floor_outer</code>). Por isso a soma das duas também (<code>floor_total</code>). Que a trajetória conserva energia e momento angular é hipótese.</td></tr>
+<tr><td>Velocidades de Lambert<br><code>Lambert.through</code>, <code>Lambert.floor</code></td><td><span class="tag done">provado</span></td><td>A fórmula de Lancaster e Blanchard dá as velocidades de uma trajetória entre duas posições a partir de uma incógnita. Para qualquer valor dela, a curva passa pelas duas posições e as queimas respeitam o piso de Hohmann.</td></tr>
+<tr><td>Tempo de voo<br><code>strictAntiOn_TF</code>, <code>existsUnique_root</code>, <code>root_mem_box</code></td><td><span class="tag done">provado</span></td><td>Cada duração positiva tem exatamente uma incógnita, e duas contas cercam as de uma caixa inteira. Que a função <code>TF</code> é a duração física é um fato citado, não provado.</td></tr>
+<tr><td>Custo com datas<br><code>hohmann_le_transferCost</code>, <code>Bodies.hohmann_le_leg</code></td><td><span class="tag done">provado</span></td><td>O custo da fórmula, com o ângulo dado pelas datas, respeita o piso de Hohmann nas duas convenções para 180 graus.</td></tr>
 <tr><td>Cota por amostras<br><code>sampled_bound</code></td><td><span class="tag done">provado</span></td><td>Os valores do custo em alguns pontos de uma caixa dão um limite inferior para a caixa inteira. São hipóteses a rapidez máxima com que o custo varia e o erro máximo da conta.</td></tr>
 <tr><td>Máximo dos limites reportados</td><td><span class="tag plan">não provado</span></td><td>Falta tratar o maior número que um solver já devolveu ao longo de várias divisões. É a resposta ao solver interrompido.</td></tr>
-<tr><td>Preços certificados</td><td><span class="tag plan">não provado</span></td><td>Já existem o piso de Hohmann, as velocidades de Lambert e a cota por amostras. Falta a equação do tempo, que liga a incógnita de Lambert à duração, e falta provar, para o custo que sai dela, que os preços calculados cumprem <code>price_le</code>.</td></tr>
+<tr><td>Preços certificados</td><td><span class="tag plan">não provado</span></td><td>Já existem o custo com datas, o piso e a cota por amostras. Falta provar com que rapidez o custo muda e conferir as contas de cada caixa. Só então os preços calculados cumprem <code>price_le</code> sem hipótese extra.</td></tr>
 <tr><td>Custos e limite de veículos nos modelos clássicos</td><td><span class="tag plan">não iniciado</span></td><td>Falta incluir os dois nas definições dos passos 4a a 4e. Sem custo, aqueles teoremas falam de viabilidade, não de ótimo.</td></tr>
 </tbody></table></div>
 <p>Dois detalhes sobre as dependências. <code>model_iff</code> usa <code>exists_routes</code> e os lemas sobre arcos, mas não usa <code>exists_mtz_iff</code>: o modelo com cargas repete o argumento de crescimento, com a carga no lugar da posição. E <code>exists_routes</code> é usado duas vezes, com clientes em <code>model_iff</code> e com visitas em <code>CellFlow.shape</code>.</p>
@@ -1181,7 +1435,7 @@ export PATH=$HOME/.elan/bin:$PATH
 lake build
 lake test</code></pre>
 <ul>
-<li><code>lake build</code> compila o que <code>VrpLean.lean</code> importa, hoje os dezoito arquivos de <code>VrpLean/</code>. Um arquivo fora dessa lista não seria conferido. Terminar sem erro e sem aviso de <code>sorry</code> significa que todas as provas foram aceitas.</li>
+<li><code>lake build</code> compila o que <code>VrpLean.lean</code> importa, hoje os vinte e um arquivos de <code>VrpLean/</code>. Um arquivo fora dessa lista não seria conferido. Terminar sem erro e sem aviso de <code>sorry</code> significa que todas as provas foram aceitas.</li>
 <li><code>lake test</code> compila <code>VrpLeanTest.lean</code>, com os exemplos pequenos e a auditoria dos axiomas.</li>
 </ul>
 <p>Em uma máquina nova, baixe antes a parte já compilada da Mathlib, a biblioteca de matemática do Lean. O comando <code>lake exe cache get</code>, com a lista exata de módulos, está no <code>README.md</code>. Rodá-lo sem a lista baixa a biblioteca inteira.</p>
@@ -1204,7 +1458,7 @@ lake test</code></pre>
 <li><code>Classical.choice</code>: de um tipo que se sabe não ser vazio, pode-se escolher um elemento. Daí sai o raciocínio “ou vale, ou não vale”.</li>
 <li><code>Quot.sound</code>: ao agrupar elementos por uma relação, elementos relacionados caem no mesmo grupo.</li>
 </ul>
-<p>A auditoria cobre 26 resultados. Os desta página são <code>exists_mtz_iff</code>, <code>exists_mtz_bounded_iff</code>, <code>Instance.Feasible.exists_mtz</code>, <code>exists_routes</code>, <code>model_iff</code>, <code>model_timeWindows_iff</code>, <code>CellFlow.shape</code>, <code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code>, <code>Refines.bound_le</code>, <code>Cells.ofBoxes</code>, <code>Cells.refines_refine</code>, <code>CellPlan.relax</code>, <code>CellRelaxation.exists_plan</code>, <code>Tight.optimum_le</code>, <code>tendsto_optimum</code>, <code>eventually_infeasible</code>, <code>Cells.optimum_le</code>, <code>exists_tight</code> e <code>tendsto_optimum_of_lowerSemicontinuous</code>; os outros 6 são da etapa em andamento, sobre mecânica orbital, e aqui só aparecem na tabela da <a href="#mapa">seção 5</a>. Alguns resultados desta página não têm linha própria nela, como <code>mtz_succ_iff</code>, <code>exists_serves_iff</code> e <code>Refines.infeasible</code>. O que a auditoria não cobre de nenhum deles é o sentido das definições, e isso se confere lendo-as.</p>
+<p>A auditoria cobre 34 resultados: <code>exists_mtz_iff</code>, <code>exists_mtz_bounded_iff</code>, <code>Instance.Feasible.exists_mtz</code>, <code>exists_routes</code>, <code>model_iff</code>, <code>model_timeWindows_iff</code>, <code>CellFlow.shape</code>, <code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code>, <code>Refines.bound_le</code>, <code>Cells.ofBoxes</code>, <code>Cells.refines_refine</code>, <code>State.floor_inner</code>, <code>State.floor_outer</code>, <code>State.floor_total</code>, <code>Mission.ArcCost.hohmann_le</code>, <code>CellPlan.relax</code>, <code>CellRelaxation.exists_plan</code>, <code>Tight.optimum_le</code>, <code>tendsto_optimum</code>, <code>eventually_infeasible</code>, <code>Lambert.floor</code>, <code>sampled_bound</code>, <code>Cells.optimum_le</code>, <code>exists_tight</code>, <code>tendsto_optimum_of_lowerSemicontinuous</code>, <code>Lambert.through</code>, <code>Tof.strictAntiOn_TF</code>, <code>Tof.existsUnique_root</code>, <code>Tof.root_mem_box</code>, <code>Tof.cosh_branch</code>, <code>Lambert.unknown_spec</code>, <code>Lambert.hohmann_le_transferCost</code> e <code>Bodies.hohmann_le_leg</code>. Alguns resultados desta página não têm linha própria nela, como <code>mtz_succ_iff</code>, <code>exists_serves_iff</code> e <code>Refines.infeasible</code>. O que a auditoria não cobre de nenhum deles é o sentido das definições, e isso se confere lendo-as.</p>
 </section>
 
 <section aria-labelledby="evolucao">
@@ -1217,7 +1471,10 @@ lake test</code></pre>
 <li>Validade: a ligação entre o problema em tempo contínuo e a relaxação.</li>
 <li>Refinamento: a comparação entre duas relaxações e, em seguida, o conserto das células finas e as hipóteses do artigo escritas sobre caixas.</li>
 <li>Convergência: a que valor o ótimo da relaxação chega. A prova de validade foi dividida em duas, com os planos no meio, para servir também aqui. A revisão apontou duas lacunas: um dos resultados pedia hipóteses demais, e faltava mostrar que as condições sobre as células podem ser cumpridas. As duas foram fechadas.</li>
-<li>Etapa em andamento, preços certificados: o piso de Hohmann, as velocidades de Lambert e a cota por amostras. Os três estão provados; falta ligá-los ao custo de uma viagem com partida e duração dadas.</li>
+<li>Piso de Hohmann, velocidades de Lambert e cota por amostras: as peças para calcular preços, ainda separadas.</li>
+<li>Tempo de voo: a equação que liga a incógnita de Lambert à duração tem uma única solução. A prova compara duas incógnitas ao longo do ângulo, e não ao longo da incógnita, e assim dispensa séries perto do caso parabólico.</li>
+<li>Custo com datas: o custo deixou de ser uma função qualquer. O teste com raios 1 e 49 e duração 125π devolve exatamente a transferência de Hohmann.</li>
+<li>Etapa em andamento, preços certificados: falta a rapidez com que o custo muda e a conferência das contas de cada caixa.</li>
 </ol>
 <p>A revisão das definições e dos textos encontrou dois problemas que o compilador não tinha como acusar:</p>
 <ul>
@@ -1236,21 +1493,27 @@ lake test</code></pre>
 <dt>Caixa</dt><dd>As partidas e durações que ligam uma célula de tempo a outra. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Célula de tempo</dt><dd>Um dos intervalos em que a relaxação divide o tempo. <a href="#inter">Antes da seção 4f</a>.</dd>
 <dt>Custo regularizado</dt><dd>O custo com os saltos trocados pelo lado de baixo. O nome técnico é envelope semicontínuo inferior. <a href="#converge">Seção 4i</a>.</dd>
+<dt>Energia</dt><dd>Metade do quadrado da velocidade menos 1/<i>r</i>. Não muda enquanto o motor está desligado, e o sinal diz se a nave está presa ao centro. <a href="#orbital">Seção 4j</a>.</dd>
 <dt>Fecho transitivo (<code>TransGen</code>)</dt><dd>A relação “alcança em um ou mais passos”, criada a partir da relação “tem arco para”. <a href="#mtz">Seção 4b</a>.</dd>
 <dt>Ínfimo</dt><dd>O maior número que não passa de nenhum valor de um conjunto. É o mínimo, quando há mínimo. <a href="#converge">Seção 4i</a>.</dd>
 <dt>Janela de tempo</dt><dd>Intervalo em que o serviço de um cliente pode começar. <a href="#time">Seção 4e</a>.</dd>
 <dt>Lean 4</dt><dd>Linguagem de programação e assistente de provas em que o projeto é escrito. <a href="#lean">Seção 2</a>.</dd>
 <dt>Limite inferior</dt><dd>Número menor ou igual ao custo de toda solução. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Mathlib</dt><dd>Biblioteca de matemática do Lean, de onde vêm somas finitas, conjuntos finitos e corpos ordenados. <a href="#conferir">Seção 6</a>.</dd>
+<dt>Momento angular</dt><dd>O raio vezes a parte da velocidade perpendicular à direção do centro. Também não muda sem motor. <a href="#orbital">Seção 4j</a>.</dd>
 <dt>MTZ</dt><dd>Restrições de Miller, Tucker e Zemlin, que proíbem subciclos com um número crescente por cliente. <a href="#mtz">Seção 4b</a>.</dd>
 <dt>Núcleo (<i lang="en">kernel</i>)</dt><dd>Parte pequena do Lean que confere a prova final, qualquer que tenha sido o modo de construí-la. <a href="#lean">Seção 2</a>.</dd>
 <dt>Plano</dt><dd>Uma viagem escrita com células no lugar dos horários: alvos em ordem, cada um com a célula de chegada e a de partida. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Preço</dt><dd>Custo atribuído a uma ligação entre células. Supõe-se que não passe do custo real de nenhuma viagem que caiba nela. <a href="#valid">Seção 4g</a>.</dd>
+<dt>Problema de Lambert</dt><dd>Achar a trajetória entre duas posições com uma duração dada. <a href="#orbital">Seção 4j</a>.</dd>
+<dt>Queima</dt><dd>Mudança de velocidade feita ao ligar o motor por pouco tempo. O custo de uma viagem é a soma dos tamanhos de duas. <a href="#orbital">Seção 4j</a>.</dd>
 <dt>Relaxação</dt><dd>Versão mais permissiva de um problema, cujo ótimo serve de limite inferior para o do original. <a href="#inter">Antes da seção 4f</a>.</dd>
 <dt>Solução aproximada</dt><dd>Rotas exatas com horários e custos que erram no máximo η. <a href="#converge">Seção 4i</a>.</dd>
 <dt><code>sorry</code></dt><dd>Buraco declarado em uma prova. O projeto não tem nenhum. <a href="#conferir">Seção 6</a>.</dd>
 <dt>Subciclo</dt><dd>Ciclo entre clientes que não passa pelo depósito. <a href="#mtz">Seção 4b</a>.</dd>
 <dt>Tática</dt><dd>Comando que constrói parte de uma prova, como <code>decide</code> ou <code>simp</code>. <a href="#lean">Seção 2</a>.</dd>
+<dt>Tempo de voo (<code>TF</code>)</dt><dd>A duração da trajetória, em escala própria, como função da incógnita da fórmula e do ângulo. <a href="#orbital">Seção 4j</a>.</dd>
+<dt>Transferência de Hohmann</dt><dd>Meia volta da elipse que encosta em duas órbitas circulares. É a viagem mais barata entre elas com duas queimas. <a href="#orbital">Seção 4j</a>.</dd>
 <dt>Viável</dt><dd>Conjunto de rotas não vazias que visita cada cliente uma vez e respeita a capacidade. <a href="#basic">Seção 4a</a>.</dd>
 <dt>Visita</dt><dd>Na rede de células, um alvo com a célula de chegada e a de partida. <a href="#cells">Seção 4f</a>.</dd>
 <dt>VRP</dt><dd>Problema de roteamento de veículos: atender clientes com rotas que saem do depósito e voltam a ele. <a href="#o-que">Seção 1</a>.</dd>
