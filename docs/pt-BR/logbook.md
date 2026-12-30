@@ -47,3 +47,5 @@ A fórmula de Lancaster e Blanchard escreve o arco entre duas posições por mei
 
 ### Passo 11. Cota por amostras
 Valores em alguns pontos, com o erro da conta e a rapidez com que o custo varia, dão uma cota para a caixa inteira. A rapidez ainda é hipótese: provar isso pede derivadas.
+
+A explicação da convergência passou por duas leituras. A primeira achou quatro erros no texto, nenhum nos teoremas. Um deles: no exemplo do salto, a página dizia que o preço da ligação não passa de 0, o que só vale para ao menos uma das ligações. A segunda mostrou que a hipótese de estadia mínima não negativa é uma comodidade da prova: dá para dispensá-la.

@@ -115,6 +115,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li><a href="#cells">A rede de células e a forma das soluções</a></li>
 <li><a href="#valid">O limite inferior é válido</a></li>
 <li><a href="#refine">O ótimo da relaxação não diminui com células menores</a></li>
+<li><a href="#converge">Aonde o limite chega quando as células encolhem</a></li>
 </ol></li>
 <li><a href="#mapa">O que está provado e o que vem depois</a></li>
 <li><a href="#conferir">Como conferir</a></li>
@@ -139,7 +140,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <p>No problema de roteamento de veículos (VRP, <i lang="en">Vehicle Routing Problem</i>), quem pensa na operação vê rotas: listas de clientes em ordem. Quem escreve um modelo inteiro vê variáveis 0 ou 1 e desigualdades. O projeto prova que, com demandas positivas, as duas visões descrevem as mesmas soluções, e um compilador confere cada passo da prova.</p>
 <p>Os primeiros resultados são clássicos: as restrições centrais são de Miller, Tucker e Zemlin, de 1960. Vale a pena conferi-los por máquina porque eles vão sustentar artigos, a começar por um sobre roteamento de naves entre planetas, em que o custo de cada viagem muda com a data. Quando a base está verificada, só a parte que vem depois precisa de exame.</p>
 <p>Nem a verificação em Lean dessa base é inédita. Dois outros repositórios já provam partes dela: <a href="https://github.com/google-deepmind/formal-papers">formal-papers</a> prova que as restrições MTZ descrevem percursos únicos, o caso de um só veículo, e <a href="https://github.com/bernalde/sequence-routing-formulations">sequence-routing-formulations</a> prova que uma rota tem horário válido exatamente quando o horário mais cedo serve.</p>
-<p>Os últimos passos já são do artigo sobre naves: o projeto prova que um limite inferior calculado com o tempo dividido em intervalos vale para o problema original, supondo que os preços e os descartes usados no cálculo estejam corretos.</p>
+<p>Os últimos passos já são do artigo sobre naves: o projeto prova que um limite inferior calculado com o tempo dividido em intervalos vale para o problema original, supondo que os preços e os descartes usados no cálculo estejam corretos. Prova também a que valor esse limite chega quando os intervalos encolhem.</p>
 </section>
 
 <section aria-labelledby="lean">
@@ -208,7 +209,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 
 <section aria-labelledby="provas">
 <h2 id="provas">4. O caminho das provas</h2>
-<p>São oito passos. O primeiro só define; os outros sete contêm teoremas, todos <span class="tag done">provados</span>. De 4a a 4e, o assunto são modelos clássicos de roteamento. De 4f a 4h, o problema interplanetário, com hipóteses que são ditas em cada passo.</p>
+<p>São nove passos. O primeiro só define; os outros oito contêm teoremas, todos <span class="tag done">provados</span>. De 4a a 4e, o assunto são modelos clássicos de roteamento. De 4f a 4i, o problema interplanetário, com hipóteses que são ditas em cada passo.</p>
 
 <h3 id="basic">4a. Rotas viáveis <span class="src">(Basic.lean)</span></h3>
 <p>O problema: antes de provar algo sobre “soluções viáveis”, é preciso fixar o que isso quer dizer. Os quatro casos abaixo estão nos testes.</p>
@@ -660,7 +661,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li>Alvo (<code>V</code>): o corpo a visitar, no papel do cliente. O corpo de partida é o depósito.</li>
 <li>Célula de tempo (<code>C</code>): um dos intervalos em que o tempo é dividido.</li>
 </ul>
-<div class="note"><p>O que é suposto, e não provado: o custo de cada viagem é uma função qualquer, e nenhuma mecânica orbital está formalizada. Que os preços usados na relaxação não passam dos custos reais, e que nenhuma ligação possível foi descartada, são hipóteses dos teoremas. Quem usa os teoremas precisa garanti-las por fora.</p></div>
+<div class="note"><p>O que é suposto, e não provado: o custo de cada viagem é uma função qualquer, e os passos 4f a 4i não usam mecânica orbital. Que os preços usados na relaxação não passam dos custos reais, e que nenhuma ligação possível foi descartada, são hipóteses dos teoremas. Quem usa os teoremas precisa garanti-las por fora.</p></div>
 
 <h3 id="cells">4f. A rede de células e a forma das soluções <span class="src">(CellNetwork.lean)</span></h3>
 <p>O problema: com o tempo em células, uma solução deixa de ser uma lista de paradas e vira um conjunto de variáveis 0 ou 1. É preciso garantir que esse conjunto ainda descreve uma viagem.</p>
@@ -765,21 +766,21 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 </ol>
 </details>
 
-<h3 id="valid">4g. O limite inferior é válido <span class="src">(Validity.lean, BoxCosts.lean)</span></h3>
+<h3 id="valid">4g. O limite inferior é válido <span class="src">(Mission.lean, Plans.lean, Validity.lean, BoxCosts.lean)</span></h3>
 <p>O problema: um solver resolve a relaxação e devolve um número β. Para dizer “nenhuma solução real custa menos que β”, é preciso que toda viagem real apareça na relaxação com custo igual ou menor.</p>
 <figure>
 <svg viewBox="0 0 320 152" role="img" aria-label="Nave sai em 0, chega em 1, parte em 2 e volta em 3; custos 1 e 3"><rect class="band" x="44" y="8" width="130" height="120"/><text class="sub" x="109" y="20">célula 0</text><rect class="band" x="174" y="8" width="130" height="120"/><text class="sub" x="239" y="20">célula 1</text><path class="rail" d="M44,52 H304"/><text x="18" y="52">D</text><path class="rail" d="M44,98 H304"/><text x="18" y="98">0</text><path class="arc a" d="M44,52 L109,98"/><path class="arc a" d="M109,98 L174,98"/><path class="arc a" d="M174,98 L239,52"/><circle class="pt ha" cx="44" cy="52" r="5.5"/><circle class="pt ha" cx="109" cy="98" r="5.5"/><circle class="pt ha" cx="174" cy="98" r="5.5"/><circle class="pt ha" cx="239" cy="52" r="5.5"/><text class="sub" x="44" y="140">0</text><text class="sub" x="109" y="140">1</text><text class="sub" x="174" y="140">2</text><text class="sub" x="239" y="140">3</text><text class="sub" x="304" y="140">4</text><text class="sub" x="112.2" y="70.4">custo 1</text><text class="sub" x="242.2" y="77.3">custo 3</text></svg>
 <figcaption>Uma nave e um alvo. A nave sai em 0, chega em 1, parte em 2 e volta em 3. Regras deste exemplo, que está nos testes: o horizonte vai de 0 a 4, uma transferência dura de 1 a 2, a estadia no alvo é de pelo menos 1, o alvo aceita chegadas de 0 a 4, e uma transferência custa o instante da partida mais 1. A ida custa 1, a volta custa 3, total 4. Não há viagem mais barata: a ida custa pelo menos 1; a chegada mais cedo é em 1, a estadia só permite partir de 2 em diante, e a volta custa pelo menos 3. O preço de cada célula usa a hora em que ela abre: 1 na primeira e 3 na segunda.</figcaption>
 </figure>
 <p>O instante 2 está na fronteira e pertence às duas células. Conforme a escolhida, a volta sai por 1 ou por 3, e a viagem inteira por 2 ou por 4. Nos dois casos, não passa do custo real, 4.</p>
-<p>A ideia é uma tradução. Escolhe-se uma célula para cada instante, troca-se cada instante da viagem pela sua célula, e a viagem vira pares da rede. Como cada par tem um preço que não supera nenhum custo real compatível com ele, a soma dos preços não supera o custo da viagem.</p>
+<p>A ideia é uma tradução. Para cada transferência, escolhem-se uma célula que contém a partida e uma que contém a chegada. Trocando os horários por essas células, a viagem vira uma lista de paradas com células, chamada aqui de plano, e o plano vira pares da rede. Como cada par tem um preço que não supera nenhum custo real compatível com ele, a soma dos preços não supera o custo da viagem.</p>
 <p>O enunciado supõe horizonte e duração mínima não negativos, e as duas hipóteses sobre as células, que cobrem todo o horizonte: descartes seguros e preços que não passam dos custos.</p>
 <div class="math">
 <p>toda solução real, de custo <i>S</i>, corresponde a uma solução da relaxação cujo preço total é no máximo <i>S</i></p>
 <p>então, se β é menor ou igual ao preço de toda solução da relaxação, β ≤ <i>S</i> para toda solução real</p>
 <p>e, se a relaxação não tem solução, o problema real também não tem</p>
 </div>
-<p class="src">VrpLean/Validity.lean, as células e as duas hipóteses</p>
+<p class="src">VrpLean/Mission.lean, as células e as duas hipóteses</p>
 <pre tabindex="0"><code>structure Cells (C : Type*) (P : Mission V K R) where
   lower : C → R
   upper : C → R
@@ -792,7 +793,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
   /-- The price of a pair is at most the cost of any allowed transfer that uses it. -/
   price_le : ∀ i c j c' t t', kept i c j c' → lower c ≤ t → t ≤ upper c → lower c' ≤ t' → t' ≤ upper c' →
     P.Leg i j t t' → price i c j c' ≤ P.cost i j t (t' - t)</code></pre>
-<p class="src">Os três teoremas; do primeiro e do último, só o enunciado</p>
+<p class="src">VrpLean/Validity.lean, os três teoremas; do primeiro e do último, só o enunciado</p>
 <pre tabindex="0"><code>theorem Mission.Solution.relax [Fintype V] [Fintype C] [Fintype K] {P : Mission V K R} (hT : 0 ≤ P.horizon)
     (hd : 0 ≤ P.durationMin) (N : Cells C P) (S : P.Solution) :
     ∃ z w u, CellRelaxation N z w u ∧ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c' ≤ S.cost := by</code></pre>
@@ -818,7 +819,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li><code>exact (hβ z w u h).trans hle</code> encadeia β ≤ preço e preço ≤ custo.</li>
 <li><code>IsEmpty P.Solution</code> diz que o tipo das soluções não tem elemento: o problema é inviável.</li>
 </ul>
-<p>O artigo escreve as duas hipóteses de outro jeito, com os nomes (V1) e (V2). Para cada par de células, ele olha a caixa: o conjunto de todas as partidas e durações que ligam uma célula à outra. (V1) pede que o preço não passe do custo em nenhum ponto da caixa. (V2) só deixa descartar a ligação se nenhum ponto da caixa tiver custo definido e dentro do teto do problema, o maior custo que uma única transferência pode ter. O arquivo <code>BoxCosts.lean</code> escreve essas condições em Lean e mostra, em <code>Cells.ofBoxes</code>, que delas saem as duas hipóteses de <code>Cells</code>. Continuam sendo hipóteses; o que se ganha é que são as mesmas do artigo.</p>
+<p>O artigo escreve as duas hipóteses de outro jeito, com os nomes (V1) e (V2). Para cada par de células, ele olha a caixa: o conjunto de todas as partidas e durações que ligam uma célula à outra, dentro do horizonte e dos limites de duração. (V1) pede que o preço não passe do custo em nenhum ponto da caixa. (V2) só deixa descartar a ligação se nenhum ponto da caixa tiver custo definido e dentro do teto do problema, o maior custo que uma única transferência pode ter. O arquivo <code>BoxCosts.lean</code> escreve essas condições em Lean e mostra, em <code>Cells.ofBoxes</code>, que delas saem as duas hipóteses de <code>Cells</code>. Continuam sendo hipóteses; o que se ganha é que são as mesmas do artigo.</p>
 <details>
 <summary>As definições do problema real e da relaxação</summary>
 <pre tabindex="0"><code>structure Mission (V K R : Type*) where
@@ -895,29 +896,52 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 </details>
 <details>
 <summary>Demonstração completa</summary>
+<p>A prova tem duas metades, ligadas pelo plano. A primeira leva a viagem real ao plano; a segunda leva o plano às variáveis da relaxação.</p>
+<p class="src">VrpLean/Plans.lean</p>
+<pre tabindex="0"><code>structure CellPlan {P : Mission V K R} (N : Cells C P) where
+  launch : K → C
+  stops : K → List (V × C × C)
+  finish : K → C
+  nodup : ∀ k, ((stops k).map Prod.fst).Nodup
+  assigned : ∀ j, ∃! k, j ∈ (stops k).map Prod.fst
+  capacity : ∀ k, (((stops k).map Prod.fst).map P.demand).sum ≤ P.capacity k
+  kept : ∀ k, ∀ a ∈ legs (launch k) (stops k) (finish k), N.kept a.1 a.2.1 a.2.2.1 a.2.2.2
+  stay : ∀ k, ∀ s ∈ stops k, ∃ θ σ, N.lower s.2.1 ≤ θ ∧ θ ≤ N.upper s.2.1 ∧ N.lower s.2.2 ≤ σ ∧ σ ≤ N.upper s.2.2 ∧
+    P.Stay s.1 θ σ
+  budget : ∀ k, ((((legs (launch k) (stops k) (finish k)).map fun a =&gt; N.price a.1 a.2.1 a.2.2.1 a.2.2.2).sum : R) :
+    WithTop R) ≤ P.budget k</code></pre>
+<ul class="read">
+<li><code>stops : K → List (V × C × C)</code> é a lista de paradas de cada nave: alvo, célula de chegada e célula de partida.</li>
+<li><code>kept : ∀ k, ∀ a ∈ legs (launch k) (stops k) (finish k), N.kept a.1 a.2.1 a.2.2.1 a.2.2.2</code> pede que as ligações usadas estejam na rede. <code>legs</code> lista essas ligações, na ordem da viagem.</li>
+<li><code>stay</code> pede uma chegada e uma partida permitidas dentro das células de cada parada, e <code>budget</code>, que os preços caibam no orçamento.</li>
+</ul>
 <ol class="steps">
-<li><p>Escolher, para cada instante do horizonte, uma célula que o contém.</p>
+<li><p>Escolher, para cada transferência, uma célula que contém a partida e uma que contém a chegada.</p>
 <p class="why">Por que vale: as células cobrem o horizonte, e todo instante da viagem está nele, porque as durações não são negativas. Na fronteira entre duas, qualquer uma serve.</p>
-<p class="why">Para quê: a tradução precisa ser uma função, com uma resposta por instante.</p></li>
-<li><p>Trocar cada transferência e cada estadia da viagem pelas células dos seus instantes, e pôr 1 nos pares que aparecem.</p>
-<p class="why">Por que vale: nenhum par aparece duas vezes, porque os alvos não se repetem e há uma só volta ao depósito. As variáveis ficam 0 ou 1.</p>
+<p class="why">Para quê: aqui bastaria uma célula por instante. No <a href="#converge">passo 4i</a>, não: o custo de uma transferência será trocado por um valor que vem das transferências vizinhas, e só servem as células que contêm também essas vizinhas. Duas transferências que se tocam no mesmo instante podem pedir células diferentes. Escolher transferência por transferência deixa a mesma prova servir aos dois casos.</p></li>
+<li><p>Montar o plano: a mesma lista de alvos, com a célula de chegada e a de partida de cada parada.</p>
+<p class="why">Por que vale: a chegada a uma parada pertence a uma transferência, e a partida pertence à seguinte. Cada uma já tem a sua célula. Os alvos são os mesmos, então cada um continua em uma só nave, sem repetição, e as demandas cabem na capacidade.</p>
+<p class="why">Para quê: ter um objeto que ainda é uma lista, mais fácil de tratar que variáveis 0 ou 1.</p></li>
+<li><p>Conferir que as ligações usadas ficaram na rede e que as estadias usadas são permitidas.</p>
+<p class="why">Por que vale: a transferência real é permitida e cabe nas duas células; a hipótese <code>safe_drop</code> proíbe descartar a ligação. Ela só fala de corpos diferentes, <code>i ≠ j</code>, e toda transferência da viagem é assim: a primeira e a última ligam o depósito a um alvo, e as outras ligam alvos seguidos da lista, que não tem repetição. Nas estadias usadas, a chegada e a partida reais são permitidas e cabem nas duas células.</p>
+<p class="why">Para quê: são duas condições do plano. Sem elas, uma viagem real poderia não ter tradução.</p></li>
+<li><p>Comparar os preços com os custos, e conferir (R7), o orçamento.</p>
+<p class="why">Por que vale: pela hipótese <code>price_le</code>, cada preço é no máximo o custo da transferência. Somando, o preço da viagem é no máximo o seu custo, que cabe no orçamento.</p>
+<p class="why">Para quê: completa o plano e dá a desigualdade do teorema. É o fim da primeira metade.</p></li>
+<li><p>Passar do plano às variáveis: pôr 1 nos pares que aparecem nele e 0 nos outros.</p>
+<p class="why">Por que vale: nenhum par aparece duas vezes, porque os alvos não se repetem e há uma só volta ao depósito. As variáveis ficam 0 ou 1, e o preço total é o do plano.</p>
 <p class="why">Para quê: ter um candidato <i>z</i>, <i>w</i>.</p></li>
 <li><p>Conferir (R1) a (R6).</p>
-<p class="why">Por que vale: cada alvo está em uma só nave, uma vez, o que dá (R1). Cada parada tem uma chegada e uma partida, o que dá (R4) e (R5). Uma viagem não vazia tem uma saída e uma volta, e uma vazia não tem nenhuma, o que dá (R2) e (R3). A capacidade é a mesma soma de demandas, o que dá (R6).</p>
-<p class="why">Para quê: são as restrições de forma e de capacidade.</p></li>
+<p class="why">Por que vale: cada alvo está em uma só nave, uma vez, o que dá (R1). Cada parada tem uma chegada e uma partida, o que dá (R4) e (R5). Uma viagem não vazia tem uma saída e uma volta, e uma vazia não tem nenhuma, o que dá (R2) e (R3). A capacidade é a mesma soma de demandas, o que dá (R6). Alvos consecutivos são distintos, então nenhuma ligação vai de um corpo a ele mesmo. Ligações na rede, estadias e (R7) vêm do plano.</p>
+<p class="why">Para quê: depois deste item, só falta (R8).</p></li>
 <li><p>Tomar como <i>u</i> a posição do alvo na viagem, a partir de 1, e conferir (R8).</p>
 <p class="why">Por que vale: entre alvos consecutivos a posição sobe 1, e a restrição vale com igualdade. Sem transferência, a diferença entre números de 1 a <i>n</i> não passa de <i>n</i>. Alvos fora da viagem recebem o tamanho da lista mais 1, que também não passa de <i>n</i>, porque a lista não os contém.</p>
 <p class="why">Para quê: é a construção do passo 4b, agora por nave.</p></li>
-<li><p>Conferir que as ligações usadas ficaram na rede e que as estadias usadas são permitidas.</p>
-<p class="why">Por que vale: a transferência real é permitida e cabe nas duas células; a hipótese <code>safe_drop</code> proíbe descartar a ligação. Nas estadias usadas, a chegada e a partida reais são permitidas e cabem nas duas células.</p>
-<p class="why">Para quê: sem isso, uma viagem real poderia não ter tradução.</p></li>
-<li><p>Comparar os preços com os custos, e conferir (R7).</p>
-<p class="why">Por que vale: pela hipótese <code>price_le</code>, cada preço é no máximo o custo da transferência. Somando, o preço da viagem é no máximo o seu custo, que cabe no orçamento.</p>
-<p class="why">Para quê: completa a relaxação e dá a desigualdade do teorema.</p></li>
 <li><p>Tirar as duas consequências.</p>
 <p class="why">Por que vale: β não passa do preço da tradução, que não passa do custo real. E, se houvesse solução real, haveria tradução; sem solução da relaxação, não há solução real.</p>
 <p class="why">Para quê: são <code>bound_le</code> e <code>isEmpty_solution</code>, o que o artigo usa.</p></li>
 </ol>
+<p>O teorema <code>Mission.Solution.exists_plan</code> é a primeira metade, itens 1 a 4, e <code>CellPlan.relax</code> é a segunda, itens 5 a 7. Há também a volta: <code>CellRelaxation.exists_plan</code> transforma toda solução da relaxação em um plano de mesmo preço, usando a forma das soluções do passo 4f. O <a href="#converge">passo 4i</a> precisa dela.</p>
 </details>
 
 <h3 id="refine">4h. O ótimo da relaxação não diminui com células menores <span class="src">(Refinement.lean)</span></h3>
@@ -963,7 +987,7 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <li><code>kept i e j e' := N'.kept i e j e' ∧ N.kept i (π e) j (π e')</code> fica o que as duas redes mantêm; π é a função que leva à mãe.</li>
 <li><code>price i e j e' := max (N'.price i e j e') (N.price i (π e) j (π e'))</code> fica o maior dos dois preços.</li>
 </ul>
-<div class="note"><p>O teorema compara ótimos, não números devolvidos por um solver. Um solver interrompido antes do fim, nas células menores, pode devolver um número mais baixo. O teorema também não promete aumento: no exemplo da figura, uma conta à mão dá ótimo 2 nas duas relaxações, enquanto a melhor viagem real custa 4. Que o ótimo da relaxação converge quando as células encolhem é outro teorema, com hipóteses próprias, ainda não provado em Lean. No artigo, o limite pode ficar abaixo do ótimo real.</p></div>
+<div class="note"><p>O teorema compara ótimos, não números devolvidos por um solver. Um solver interrompido antes do fim, nas células menores, pode devolver um número mais baixo. O teorema também não promete aumento: no exemplo da figura, uma conta à mão dá ótimo 2 nas duas relaxações, enquanto a melhor viagem real custa 4. A que valor o ótimo da relaxação chega quando as células encolhem é outro teorema, com hipóteses próprias: é o <a href="#converge">passo 4i</a>.</p></div>
 <details>
 <summary>Demonstração completa</summary>
 <ol class="steps">
@@ -984,6 +1008,144 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <p class="why">Para quê: são <code>Refines.bound_le</code> e <code>Refines.infeasible</code>.</p></li>
 </ol>
 </details>
+
+<h3 id="converge">4i. Aonde o limite chega quando as células encolhem <span class="src">(Envelope.lean, Limit.lean, Convergence.lean, Exact.lean)</span></h3>
+<p>O problema: o limite inferior é válido, e o ótimo da relaxação não diminui com células menores. Isso ainda permite que ele pare longe do custo real. Dividindo cada vez mais, o ótimo da relaxação chega a algum lugar? A qual?</p>
+<p>Um caso pequeno mostra que a resposta pode não ser o ótimo real. Há uma nave, um alvo e tempo de 0 a 2. Toda transferência dura exatamente 1, e a estadia pode ser nula. Só cabe uma viagem: sair em 0, chegar em 1, partir em 1 e voltar em 2. O custo de uma transferência é 1 se ela parte no instante 0 e 0 se parte em qualquer instante depois.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 152" role="img" aria-label="Custo pela hora da partida: 1 no instante 0 e 0 nos instantes seguintes"><rect class="band" x="50" y="14" width="69.0" height="106"/><text class="sub" x="84.5" y="26">1ª célula</text><path class="rail" d="M50,44 H280"/><path class="rail" d="M50,14 V120"/><path class="arc a" d="M50,120 H280"/><circle class="node a" cx="50" cy="120" r="5"/><circle class="pt ha" cx="50" cy="44" r="6"/><text class="sub" x="28" y="120">0</text><text class="sub" x="28" y="44">1</text><text class="sub" x="50" y="140">0</text><text class="sub" x="280" y="140">1</text></svg><p>custo real: 1 no instante 0, 0 logo depois</p></div>
+<div><svg viewBox="0 0 320 152" role="img" aria-label="Custo regularizado: 0 em todos os instantes, inclusive no instante 0"><path class="rail" d="M50,44 H280"/><path class="rail" d="M50,14 V120"/><path class="arc a" d="M50,120 H280"/><circle class="pt ha" cx="50" cy="120" r="6"/><text class="sub" x="28" y="120">0</text><text class="sub" x="28" y="44">1</text><text class="sub" x="50" y="140">0</text><text class="sub" x="280" y="140">1</text></svg><p>custo regularizado: 0 também no instante 0</p></div>
+</div>
+<figcaption>Na horizontal, o instante da partida; na vertical, o custo. O ponto cheio é o valor no instante; o ponto vazio marca um valor que o custo não assume ali. A faixa é a primeira célula, que contém o instante 0 e também instantes de custo 0, por menor que seja.</figcaption>
+</figure>
+<p>A viagem real custa 1 na ida e 0 na volta, total 1. A relaxação só sabe que a ida parte na primeira célula. Nessa célula há partidas de custo 0, então ao menos uma das ligações que servem à ida tem preço no máximo 0. Encolher a célula não resolve, porque ela nunca deixa de conter instantes logo depois de 0. O ótimo da relaxação não passa de 0 em nenhuma divisão, e o ótimo real é 1. Essa conta do total foi feita à mão; o teste em Lean confere os dois valores no instante 0.</p>
+<p>A ideia é aceitar o salto e descrever o limite com exatidão. Troca-se o custo pelo custo regularizado: em cada ponto, o menor valor de que os custos dos pontos vizinhos, incluído o próprio, chegam tão perto quanto se queira. Onde o custo varia sem saltos, nada muda. No salto, vale o lado de baixo. O nome técnico é envelope semicontínuo inferior. No exemplo, o custo regularizado da viagem é 0, e é a ele que a relaxação chega.</p>
+<p>Falta dizer como o custo entra no enunciado. Nem toda partida e duração tem custo definido, então o custo passa a ser uma função <code>δ</code> com valores em <code>WithTop ℝ</code>: os números reais mais um infinito, escrito <code>⊤</code>. Custo infinito quer dizer “não há custo definido aqui”. A definição <code>P.withCost</code> monta, a partir de <code>δ</code> e do teto, o problema do passo 4g:</p>
+<pre tabindex="0"><code>def Mission.withCost (P : Mission V K R) (δ : Option V → Option V → R → R → WithTop R) (limit : WithTop R) :
+    Mission V K R :=
+  { P with
+    admissible := fun i j t d =&gt; δ i j t d ≠ ⊤ ∧ δ i j t d ≤ limit
+    cost := fun i j t d =&gt; (δ i j t d).untopD 0 }</code></pre>
+<ul class="read">
+<li><code>admissible := fun i j t d =&gt; δ i j t d ≠ ⊤ ∧ δ i j t d ≤ limit</code> só permite a transferência de custo finito que não passa do teto, <code>limit</code>.</li>
+<li><code>cost := fun i j t d =&gt; (δ i j t d).untopD 0</code> é o mesmo custo como número comum. <code>untopD 0</code> troca o infinito por 0, um valor que nunca conta, porque essas transferências não são permitidas.</li>
+</ul>
+<h4>O que as células precisam cumprir</h4>
+<p>Células menores não bastam. Com todos os preços iguais a 0, a relaxação seria válida e inútil. O teorema pede quatro coisas de cada divisão, com uma largura <i>h</i> e um erro de preço ε, um número fixo em cada divisão. Nelas aparece o ínfimo do custo em uma caixa: o maior número que não passa de nenhum custo da caixa. É como o mínimo, mas existe mesmo quando nenhum ponto o atinge. A caixa é a do passo 4g: as partidas e durações que ligam uma célula a outra.</p>
+<div class="math">
+<p>largura: nenhuma célula é mais larga que <i>h</i></p>
+<p>(V1) nas ligações que ficaram na rede, o preço não passa do custo em nenhum ponto da caixa</p>
+<p>(K) a ligação fica na rede exatamente quando o ínfimo do custo na caixa é finito e não passa do teto</p>
+<p>(E) nas ligações que ficaram na rede, o preço fica no máximo ε abaixo do ínfimo do custo na caixa</p>
+</div>
+<p class="src">VrpLean/Envelope.lean</p>
+<pre tabindex="0"><code>def InfLe (s : ℝ → ℝ → Prop) (f : ℝ → ℝ → WithTop ℝ) (x : WithTop ℝ) : Prop :=
+  ∀ ε &gt; 0, ∃ t d, s t d ∧ f t d ≠ ⊤ ∧ f t d ≤ x + (ε : ℝ)</code></pre>
+<pre tabindex="0"><code>structure Tight {P : Mission V K ℝ} {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ} {limit : WithTop ℝ}
+    (N : Cells C (P.withCost δ limit)) (h ε : ℝ) : Prop where
+  width_le : ∀ c, N.upper c - N.lower c ≤ h
+  /-- (V1): a price is at most the cost everywhere in its box. -/
+  price_le : ∀ i c j c', i ≠ j → N.kept i c j c' → ∀ t d, P.Box N.lower N.upper c c' t d →
+    (N.price i c j c' : WithTop ℝ) ≤ δ i j t d
+  /-- (K): a pair is kept exactly if the infimum of the cost over its box is finite and within the threshold. -/
+  kept_iff : ∀ i c j c', i ≠ j → (N.kept i c j c' ↔ InfLe (P.Box N.lower N.upper c c') (δ i j) limit)
+  /-- (E): a price is within `ε` of the infimum of the cost over its box. -/
+  le_price : ∀ i c j c', i ≠ j → N.kept i c j c' →
+    InfLe (P.Box N.lower N.upper c c') (δ i j) ((N.price i c j c' + ε : ℝ) : WithTop ℝ)</code></pre>
+<ul class="read">
+<li><code>∀ ε &gt; 0, ∃ t d, s t d ∧ f t d ≠ ⊤ ∧ f t d ≤ x + (ε : ℝ)</code> diz, sem falar em ínfimo, que ele é finito e não passa de <i>x</i>: para toda folga, por menor que seja, algum ponto da caixa tem custo finito, no máximo <i>x</i> mais a folga. Nesta definição, a letra <code>ε</code> é a folga, que percorre todos os números positivos. Em <code>Tight</code>, logo abaixo, <code>ε</code> é o erro de preço, e é esse o sentido no texto.</li>
+<li><code>width_le : ∀ c, N.upper c - N.lower c ≤ h</code> é a largura.</li>
+<li><code>(N.price i c j c' : WithTop ℝ) ≤ δ i j t d</code> é (V1).</li>
+<li><code>kept_iff : ∀ i c j c', i ≠ j → (N.kept i c j c' ↔ InfLe (P.Box N.lower N.upper c c') (δ i j) limit)</code> é (K).</li>
+<li><code>InfLe (P.Box N.lower N.upper c c') (δ i j) ((N.price i c j c' + ε : ℝ) : WithTop ℝ)</code> é (E): o ínfimo não passa do preço mais ε.</li>
+</ul>
+<h4>O teorema</h4>
+<p>Considere uma sequência de divisões do tempo, numeradas por <i>q</i>, cada uma com a sua largura e o seu erro. Ao contrário do passo 4h, as divisões não precisam estar encaixadas umas nas outras. O enunciado supõe horizonte, duração mínima, estadias mínimas e custos não negativos.</p>
+<div class="math">
+<p>se as quatro condições valem em cada divisão, e a largura e o erro tendem a 0, então o ótimo da relaxação tende ao ótimo do problema com custo regularizado</p>
+<p>se esse problema não tem solução, e o teto ou todos os orçamentos são finitos, então a relaxação também não tem solução a partir de certa divisão</p>
+</div>
+<p class="src">VrpLean/Convergence.lean, os enunciados</p>
+<pre tabindex="0"><code>theorem tendsto_optimum (hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin) (hs : ∀ j, 0 ≤ P.stayMin j)
+    (hδ : ∀ i j t d, P.Domain t d → 0 ≤ δ i j t d) (hN : ∀ q, Tight (N q) (h q) (ε q)) (hh : Tendsto h atTop (𝓝 0))
+    (hε : Tendsto ε atTop (𝓝 0)) :
+    Tendsto (fun q =&gt; (N q).optimum) atTop (𝓝 (P.withCost (P.envelope δ) limit).optimum) := by</code></pre>
+<pre tabindex="0"><code>theorem eventually_infeasible (hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin) (hs : ∀ j, 0 ≤ P.stayMin j)
+    (hδ : ∀ i j t d, P.Domain t d → 0 ≤ δ i j t d) (hN : ∀ q, Tight (N q) (h q) (ε q)) (hh : Tendsto h atTop (𝓝 0))
+    (hε : Tendsto ε atTop (𝓝 0)) (hfin : limit ≠ ⊤ ∨ ∀ k, P.budget k ≠ ⊤)
+    (hP : IsEmpty (P.withCost (P.envelope δ) limit).Solution) :
+    ∀ᶠ q in atTop, ∀ z w u, ¬ CellRelaxation (N q) z w u := by</code></pre>
+<ul class="read">
+<li><code>(hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin) (hs : ∀ j, 0 ≤ P.stayMin j)</code> são o horizonte, a duração mínima e as estadias mínimas não negativos.</li>
+<li><code>(hδ : ∀ i j t d, P.Domain t d → 0 ≤ δ i j t d)</code> é o custo não negativo. <code>P.Domain t d</code> reúne as partidas e durações que respeitam o horizonte e os limites de duração.</li>
+<li><code>(hN : ∀ q, Tight (N q) (h q) (ε q))</code> diz que cada divisão cumpre as quatro condições.</li>
+<li><code>(hh : Tendsto h atTop (𝓝 0))</code> diz que a largura tende a 0: <code>Tendsto</code> é “tende”, <code>atTop</code> é “quando <i>q</i> cresce sem parar”, e <code>𝓝 0</code> é “para perto de 0”. A hipótese <code>(hε : Tendsto ε atTop (𝓝 0))</code> diz o mesmo do erro.</li>
+<li><code>Tendsto (fun q =&gt; (N q).optimum) atTop (𝓝 (P.withCost (P.envelope δ) limit).optimum)</code> é a conclusão. <code>P.envelope δ</code> é o custo regularizado, posto no lugar de <code>δ</code> em <code>P.withCost</code>. O ótimo de um problema sem solução é infinito, e o enunciado cobre esse caso.</li>
+<li><code>(hfin : limit ≠ ⊤ ∨ ∀ k, P.budget k ≠ ⊤)</code> pede teto finito ou orçamentos finitos.</li>
+<li><code>∀ᶠ q in atTop, ∀ z w u, ¬ CellRelaxation (N q) z w u</code> diz que, de certo <i>q</i> em diante, a relaxação não tem solução. O símbolo <code>∀ᶠ</code> é “para todos, a partir de algum”.</li>
+</ul>
+<h4>A ideia da prova</h4>
+<p>Um lado é a validade do passo 4g, refeita para o custo regularizado: o ótimo da relaxação nunca passa do ótimo regularizado. O outro lado é o difícil, e precisa mostrar que o ótimo da relaxação não fica parado abaixo dele.</p>
+<p>Uma solução da relaxação quase descreve uma viagem de verdade. Os horários não encaixam com exatidão, porque cada transferência só conhece as suas células, mas o desencontro é do tamanho de uma célula. Chame isso de solução aproximada com erro η. Células menores dão soluções aproximadas com erro menor. Tomando infinitas delas, com erros que vão a 0, as rotas se repetem e os horários se acumulam em torno de valores fixos. Nesses valores o erro sumiu, e o que sobra é uma viagem de verdade, paga pelo custo regularizado.</p>
+<details>
+<summary>Demonstração completa</summary>
+<p>Uma solução aproximada anota, para cada nave, a rota, a hora de saída, a chegada e a partida em cada alvo, a hora da volta e o custo de cada transferência. A rota e as estadias são exatas. O erro η fica nas transferências:</p>
+<p class="src">VrpLean/Limit.lean, a transferência aproximada, de <i>i</i> em <i>t</i> a <i>j</i> em <i>t</i>′, com custo anotado <i>y</i></p>
+<pre tabindex="0"><code>def ApproxLeg (η : ℝ) (i j : Option V) (t t' y : ℝ) : Prop :=
+  ∃ a d, P.Domain a d ∧ |a - t| ≤ η ∧ |a + d - t'| ≤ η ∧ δ i j a d ≤ ((y + η : ℝ) : WithTop ℝ) ∧
+    ((y - η : ℝ) : WithTop ℝ) ≤ limit</code></pre>
+<ul class="read">
+<li><code>∃ a d, P.Domain a d ∧ |a - t| ≤ η ∧ |a + d - t'| ≤ η ∧ δ i j a d ≤ ((y + η : ℝ) : WithTop ℝ)</code> diz que existe uma transferência de verdade, de partida <i>a</i> e duração <i>d</i>. A partida e a chegada dela estão a no máximo η das anotadas, e o custo é no máximo <i>y</i> + η.</li>
+<li><code>((y - η : ℝ) : WithTop ℝ) ≤ limit</code> diz que o custo anotado passa do teto em no máximo η.</li>
+</ul>
+<p>A estrutura <code>Approx</code>, no mesmo arquivo, junta isso para a frota: cada alvo em uma só rota, demandas dentro da capacidade, transferências aproximadas e estadias permitidas. Os totais também têm tolerância. Cada custo anotado pode errar em até η, e uma nave faz no máximo <i>m</i> transferências, uma para chegar a cada alvo e uma para voltar: <i>m</i> é o número de alvos mais 1. Então o gasto de uma nave pode passar do orçamento em até <i>m</i> vezes η, e o total da frota, com esse desconto em cada nave, não passa de um número dado.</p>
+<ol class="steps">
+<li><p>O ótimo da relaxação não passa do ótimo regularizado (<code>Cells.optimum_le</code>).</p>
+<p class="why">Por que vale: o custo regularizado de uma transferência vem de pontos vizinhos, cada vez mais próximos. Há um número finito de pares de células, então um deles contém infinitos desses pontos. As células incluem as suas pontas, então esse par contém também a própria transferência. Por (V1), o preço não passa dos custos daqueles pontos, nem do valor de que eles se aproximam; por (K), a ligação ficou na rede. É por isso que o passo 4g escolhe as células por transferência: o par certo é o que recebe infinitos dos pontos vizinhos, e não qualquer par que contenha os horários. No exemplo, com uma fronteira em 1, a ida pode chegar à célula que termina em 1 ou à que começa em 1. Na primeira só cabe a partida em 0, de custo 1. A segunda recebe as partidas logo depois de 0, de custo 0, e é ela a escolhida. Com um par para cada transferência, o passo 4g monta a solução da relaxação.</p>
+<p class="why">Para quê: metade do limite está provada. Falta impedir que o ótimo da relaxação fique abaixo.</p></li>
+<li><p>Supor o contrário: existe um número <i>b</i>, menor que o ótimo regularizado, e infinitas divisões cuja relaxação tem solução de preço no máximo <i>b</i>.</p>
+<p class="why">Por que vale: é o que significa o ótimo da relaxação não tender ao regularizado, já que por cima ele não passa.</p>
+<p class="why">Para quê: vai aparecer uma solução regularizada de custo no máximo <i>b</i>, o que é impossível.</p></li>
+<li><p>Transformar cada uma dessas soluções em uma solução aproximada, com qualquer erro η desejado.</p>
+<p class="why">Por que vale: a solução da relaxação equivale a uma lista de paradas com células, o plano do passo 4g. Em cada ligação usada, (K) e (E) dão uma transferência de verdade com custo no máximo η acima do preço e do teto; para isso, o erro de preço ε de (E) precisa ser menor que η. Os horários anotados em cada alvo são os que provam que a estadia é possível: uma chegada e uma partida permitidas, dentro das células da parada. Por isso a estadia é exata. A transferência de verdade usa outros horários, mas das mesmas células, então a diferença não passa da largura, que precisa ser no máximo η. A largura e o erro de preço tendem a 0, e as duas exigências valem de certa divisão em diante.</p>
+<p class="why">Para quê: trocar células, que mudam com a divisão, por rotas e números, que podem ser comparados.</p></li>
+<li><p>Entre infinitas soluções aproximadas, com erros que tendem a 0, escolher infinitas com as mesmas rotas.</p>
+<p class="why">Por que vale: com alvos e naves em número finito e sem repetir alvos, só há um número finito de escolhas de rotas. Alguma se repete infinitas vezes.</p>
+<p class="why">Para quê: com as rotas fixas, resta tratar uma quantidade fixa de números.</p></li>
+<li><p>Entre essas, escolher infinitas cujos horários e custos se aproximam de valores fixos.</p>
+<p class="why">Por que vale: os horários não se afastam do horizonte mais que o erro, então ficam em um intervalo limitado. As estadias mínimas não negativas entram aqui: a partida de um alvo não vem antes da chegada, que não é negativa. É uma comodidade da prova: a transferência seguinte já impede que a partida anotada fique abaixo de −η. Os custos também são limitados, porque não são negativos e o total não passa de <i>b</i>, a menos do erro. Infinitos pontos em uma região limitada, com as bordas incluídas, sempre se acumulam em algum ponto dela.</p>
+<p class="why">Para quê: esses valores fixos são a candidata a solução.</p></li>
+<li><p>Conferir que a candidata resolve o problema regularizado, com custo no máximo <i>b</i>.</p>
+<p class="why">Por que vale: desigualdades com ≤ continuam valendo no limite, e o erro some. Tome a duração mínima. A transferência de verdade a respeita, e cada ponta dela está a no máximo η da anotada. Então, entre os horários anotados, chegada menos partida é pelo menos a duração mínima menos 2η. Com η indo a 0, sobra: chegada menos partida é pelo menos a duração mínima. O mesmo vale para a duração máxima, o horizonte, o teto e o orçamento. As janelas e as estadias já valiam sem erro, e continuam valendo no limite. O custo anotado de cada transferência é limite de custos de transferências vizinhas, então o custo regularizado, que é o menor desses limites, não passa dele.</p>
+<p class="why">Para quê: contradiz a escolha de <i>b</i> como menor que o ótimo regularizado. O teorema está provado.</p></li>
+<li><p>Repetir o argumento para o caso sem solução.</p>
+<p class="why">Por que vale: se infinitas relaxações tivessem solução, os itens 3 a 6 dariam uma solução regularizada, que não existe. Aqui não há <i>b</i> para limitar os custos no item 5; quem limita é o teto ou o orçamento, e por isso um dos dois precisa ser finito.</p>
+<p class="why">Para quê: é o teorema <code>eventually_infeasible</code>.</p></li>
+</ol>
+</details>
+<h4>As condições podem ser cumpridas, e quando o limite é o ótimo real</h4>
+<p>Um teorema com hipóteses impossíveis seria verdadeiro e vazio. O arquivo <code>Exact.lean</code> afasta essa dúvida e acrescenta o caso em que não há perda.</p>
+<pre tabindex="0"><code>theorem exists_tight (P : Mission V K ℝ) (δ : Option V → Option V → ℝ → ℝ → WithTop ℝ) (limit : WithTop ℝ)
+    (hδ : ∀ i j t d, P.Domain t d → 0 ≤ δ i j t d) :
+    ∃ (N : ∀ q : ℕ, Cells (Fin (q + 1)) (P.withCost δ limit)) (h : ℕ → ℝ), (∀ q, Tight (N q) (h q) 0) ∧
+      Tendsto h atTop (𝓝 0) := by</code></pre>
+<ul class="read">
+<li><code>(∀ q, Tight (N q) (h q) 0)</code> diz que existe uma sequência de divisões que cumpre as quatro condições com erro de preço 0. A construção usa <i>q</i> + 1 células iguais e, como preço, o próprio ínfimo do custo na caixa. Vale para qualquer custo não negativo.</li>
+</ul>
+<p>O segundo resultado compara os dois problemas. O ótimo regularizado nunca passa do real, porque o custo regularizado nunca passa do custo. E os dois coincidem quando o custo não tem saltos para baixo: perto de cada ponto, os custos não ficam muito menores que o custo naquele ponto. O nome técnico é custo semicontínuo inferiormente. Todo custo finito e contínuo em todo o domínio é assim. O do exemplo não é, porque logo depois do instante 0 ele cai de 1 para 0.</p>
+<pre tabindex="0"><code>theorem tendsto_optimum_of_lowerSemicontinuous [Fintype V] [Fintype K] {C : ℕ → Type*} [∀ q, Fintype (C q)]
+    {N : ∀ q, Cells (C q) (P.withCost δ limit)} {h ε : ℕ → ℝ} (hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin)
+    (hs : ∀ j, 0 ≤ P.stayMin j) (hδ : ∀ i j t d, P.Domain t d → 0 ≤ δ i j t d)
+    (hl : ∀ i j t d, P.Domain t d → ∀ y : ℝ, (y : WithTop ℝ) &lt; δ i j t d →
+      ∃ ε &gt; 0, ∀ t' d', P.Domain t' d' → |t' - t| &lt; ε → |d' - d| &lt; ε → (y : WithTop ℝ) &lt; δ i j t' d')
+    (hN : ∀ q, Tight (N q) (h q) (ε q)) (hh : Tendsto h atTop (𝓝 0)) (hε : Tendsto ε atTop (𝓝 0)) :
+    Tendsto (fun q =&gt; (N q).optimum) atTop (𝓝 (P.withCost δ limit).optimum) := by</code></pre>
+<ul class="read">
+<li><code>(hl : ∀ i j t d, P.Domain t d → ∀ y : ℝ, (y : WithTop ℝ) &lt; δ i j t d →</code> abre a condição sem saltos para baixo: para todo número <i>y</i> menor que o custo em um ponto, a linha seguinte pede uma distância, por menor que seja, tal que todo ponto do domínio com partida e duração a menos dessa distância também custe mais que <i>y</i>. Nessa linha, <code>∃ ε &gt; 0</code> é a distância, e não o erro de preço.</li>
+<li><code>(𝓝 (P.withCost δ limit).optimum)</code> é o que muda na conclusão: o limite é o ótimo do problema com o custo <code>δ</code>, e não com o regularizado.</li>
+</ul>
+<div class="note"><p>O que o teorema não diz. Não há velocidade: nada informa quantas células bastam para chegar a uma distância dada do limite. E ele fala do ótimo da relaxação, não do número que um solver devolve; nada garante que o solver chegue a esse ótimo no tempo disponível. Além disso, <code>exists_tight</code> mostra que os preços existem, sem ensinar a calculá-los.</p></div>
 </section>
 
 <section aria-labelledby="mapa">
@@ -999,10 +1161,12 @@ footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem
 <tr><td>Forma das soluções<br><code>CellFlow.shape</code></td><td><span class="tag done">provado</span></td><td>Na rede de células, cada nave fica parada ou segue um único caminho.</td></tr>
 <tr><td>Validade<br><code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code></td><td><span class="tag done">provado</span></td><td>O limite inferior da relaxação vale para o problema real, supondo preços e descartes corretos.</td></tr>
 <tr><td>Refinamento<br><code>Refines.bound_le</code>, <code>Cells.refines_refine</code></td><td><span class="tag done">provado</span></td><td>O ótimo da relaxação não diminui com células menores, se os preços não caem e os descartes são herdados. Toda divisão mais fina pode ser consertada para cumprir isso.</td></tr>
-<tr><td>Convergência dos limites</td><td><span class="tag done">provados</span></td><td>Quando as células encolhem e os preços apertam, o ótimo da relaxação tende ao ótimo de uma versão regularizada do problema (<code>tendsto_optimum</code>), que pode ser menor que o real. Que as células e os preços cumprem o que o teorema pede (<code>Tight</code>) é hipótese.</td></tr>
-<tr><td>Piso de Hohmann</td><td><span class="tag done">provados</span></td><td>Entre duas órbitas circulares, cada queima de um arco custa pelo menos a da transferência de Hohmann (<code>State.floor_total</code>). Que o arco conserva energia e momento angular é hipótese.</td></tr>
+<tr><td>Convergência dos limites<br><code>tendsto_optimum</code>, <code>eventually_infeasible</code></td><td><span class="tag done">provado</span></td><td>Quando as células encolhem e os preços apertam, o ótimo da relaxação tende ao ótimo do problema com custo regularizado, que pode ser menor que o real. Os dois coincidem se o custo não tem saltos para baixo. As condições sobre células e preços (<code>Tight</code>) são hipótese, e podem ser cumpridas para qualquer custo não negativo (<code>exists_tight</code>).</td></tr>
+<tr><td>Piso de Hohmann<br><code>State.floor_inner</code>, <code>State.floor_outer</code>, <code>State.floor_total</code></td><td><span class="tag done">provado</span></td><td>Entre duas órbitas circulares, cada queima de um arco custa pelo menos a da transferência de Hohmann: a da órbita interna (<code>floor_inner</code>) e a da externa (<code>floor_outer</code>). Por isso a soma das duas também (<code>floor_total</code>). Que o arco conserva energia e momento angular é hipótese.</td></tr>
+<tr><td>Velocidades de Lambert<br><code>Lambert.floor</code></td><td><span class="tag done">provado</span></td><td>Uma fórmula conhecida dá as velocidades de um arco entre duas posições a partir de uma incógnita. Para qualquer valor dela, as queimas respeitam o piso de Hohmann. Que valor corresponde a uma duração dada ainda não está tratado.</td></tr>
+<tr><td>Cota por amostras<br><code>sampled_bound</code></td><td><span class="tag done">provado</span></td><td>Os valores do custo em alguns pontos de uma caixa dão um limite inferior para a caixa inteira. São hipóteses a rapidez máxima com que o custo varia e o erro máximo da conta.</td></tr>
 <tr><td>Máximo dos limites reportados</td><td><span class="tag plan">não provado</span></td><td>Falta tratar o maior número que um solver já devolveu ao longo de várias divisões. É a resposta ao solver interrompido.</td></tr>
-<tr><td>Preços certificados</td><td><span class="tag plan">não provado</span></td><td>O piso de Hohmann já existe. Falta escrever em Lean o custo da mecânica orbital, que depende da partida e da duração, e provar, para ele, que os preços calculados cumprem <code>price_le</code>.</td></tr>
+<tr><td>Preços certificados</td><td><span class="tag plan">não provado</span></td><td>Já existem o piso de Hohmann, as velocidades de Lambert e a cota por amostras. Falta a equação do tempo, que liga a incógnita de Lambert à duração, e falta provar, para o custo que sai dela, que os preços calculados cumprem <code>price_le</code>.</td></tr>
 <tr><td>Custos e limite de veículos nos modelos clássicos</td><td><span class="tag plan">não iniciado</span></td><td>Falta incluir os dois nas definições dos passos 4a a 4e. Sem custo, aqueles teoremas falam de viabilidade, não de ótimo.</td></tr>
 </tbody></table></div>
 <p>Dois detalhes sobre as dependências. <code>model_iff</code> usa <code>exists_routes</code> e os lemas sobre arcos, mas não usa <code>exists_mtz_iff</code>: o modelo com cargas repete o argumento de crescimento, com a carga no lugar da posição. E <code>exists_routes</code> é usado duas vezes, com clientes em <code>model_iff</code> e com visitas em <code>CellFlow.shape</code>.</p>
@@ -1017,7 +1181,7 @@ export PATH=$HOME/.elan/bin:$PATH
 lake build
 lake test</code></pre>
 <ul>
-<li><code>lake build</code> compila o que <code>VrpLean.lean</code> importa, hoje os nove arquivos de <code>VrpLean/</code>. Um arquivo fora dessa lista não seria conferido. Terminar sem erro e sem aviso de <code>sorry</code> significa que todas as provas foram aceitas.</li>
+<li><code>lake build</code> compila o que <code>VrpLean.lean</code> importa, hoje os dezoito arquivos de <code>VrpLean/</code>. Um arquivo fora dessa lista não seria conferido. Terminar sem erro e sem aviso de <code>sorry</code> significa que todas as provas foram aceitas.</li>
 <li><code>lake test</code> compila <code>VrpLeanTest.lean</code>, com os exemplos pequenos e a auditoria dos axiomas.</li>
 </ul>
 <p>Em uma máquina nova, baixe antes a parte já compilada da Mathlib, a biblioteca de matemática do Lean. O comando <code>lake exe cache get</code>, com a lista exata de módulos, está no <code>README.md</code>. Rodá-lo sem a lista baixa a biblioteca inteira.</p>
@@ -1040,7 +1204,7 @@ lake test</code></pre>
 <li><code>Classical.choice</code>: de um tipo que se sabe não ser vazio, pode-se escolher um elemento. Daí sai o raciocínio “ou vale, ou não vale”.</li>
 <li><code>Quot.sound</code>: ao agrupar elementos por uma relação, elementos relacionados caem no mesmo grupo.</li>
 </ul>
-<p>A auditoria cobre doze resultados: <code>exists_mtz_iff</code>, <code>exists_mtz_bounded_iff</code>, <code>Instance.Feasible.exists_mtz</code>, <code>exists_routes</code>, <code>model_iff</code>, <code>model_timeWindows_iff</code>, <code>CellFlow.shape</code>, <code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code>, <code>Refines.bound_le</code>, <code>Cells.ofBoxes</code> e <code>Cells.refines_refine</code>. Alguns resultados desta página não têm linha própria nela, como <code>mtz_succ_iff</code>, <code>exists_serves_iff</code> e <code>Refines.infeasible</code>. O que a auditoria não cobre de nenhum deles é o sentido das definições, e isso se confere lendo-as.</p>
+<p>A auditoria cobre 26 resultados. Os desta página são <code>exists_mtz_iff</code>, <code>exists_mtz_bounded_iff</code>, <code>Instance.Feasible.exists_mtz</code>, <code>exists_routes</code>, <code>model_iff</code>, <code>model_timeWindows_iff</code>, <code>CellFlow.shape</code>, <code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code>, <code>Refines.bound_le</code>, <code>Cells.ofBoxes</code>, <code>Cells.refines_refine</code>, <code>CellPlan.relax</code>, <code>CellRelaxation.exists_plan</code>, <code>Tight.optimum_le</code>, <code>tendsto_optimum</code>, <code>eventually_infeasible</code>, <code>Cells.optimum_le</code>, <code>exists_tight</code> e <code>tendsto_optimum_of_lowerSemicontinuous</code>; os outros 6 são da etapa em andamento, sobre mecânica orbital, e aqui só aparecem na tabela da <a href="#mapa">seção 5</a>. Alguns resultados desta página não têm linha própria nela, como <code>mtz_succ_iff</code>, <code>exists_serves_iff</code> e <code>Refines.infeasible</code>. O que a auditoria não cobre de nenhum deles é o sentido das definições, e isso se confere lendo-as.</p>
 </section>
 
 <section aria-labelledby="evolucao">
@@ -1052,6 +1216,8 @@ lake test</code></pre>
 <li>Rede de células: o primeiro passo do problema interplanetário, com <code>exists_routes</code> reaproveitado sem mudança.</li>
 <li>Validade: a ligação entre o problema em tempo contínuo e a relaxação.</li>
 <li>Refinamento: a comparação entre duas relaxações e, em seguida, o conserto das células finas e as hipóteses do artigo escritas sobre caixas.</li>
+<li>Convergência: a que valor o ótimo da relaxação chega. A prova de validade foi dividida em duas, com os planos no meio, para servir também aqui. A revisão apontou duas lacunas: um dos resultados pedia hipóteses demais, e faltava mostrar que as condições sobre as células podem ser cumpridas. As duas foram fechadas.</li>
+<li>Etapa em andamento, preços certificados: o piso de Hohmann, as velocidades de Lambert e a cota por amostras. Os três estão provados; falta ligá-los ao custo de uma viagem com partida e duração dadas.</li>
 </ol>
 <p>A revisão das definições e dos textos encontrou dois problemas que o compilador não tinha como acusar:</p>
 <ul>
@@ -1069,15 +1235,19 @@ lake test</code></pre>
 <dt>Big-M (<i>M</i>)</dt><dd>Constante grande que desliga uma desigualdade quando a variável binária vale 0. Nas restrições MTZ, <i>M</i> ≥ <i>n</i>; no modelo com cargas, a constante é a capacidade <i>Q</i>; nas janelas de tempo, a condição é <code>LargeEnough</code>. <a href="#mtz">Seção 4b</a>.</dd>
 <dt>Caixa</dt><dd>As partidas e durações que ligam uma célula de tempo a outra. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Célula de tempo</dt><dd>Um dos intervalos em que a relaxação divide o tempo. <a href="#inter">Antes da seção 4f</a>.</dd>
+<dt>Custo regularizado</dt><dd>O custo com os saltos trocados pelo lado de baixo. O nome técnico é envelope semicontínuo inferior. <a href="#converge">Seção 4i</a>.</dd>
 <dt>Fecho transitivo (<code>TransGen</code>)</dt><dd>A relação “alcança em um ou mais passos”, criada a partir da relação “tem arco para”. <a href="#mtz">Seção 4b</a>.</dd>
+<dt>Ínfimo</dt><dd>O maior número que não passa de nenhum valor de um conjunto. É o mínimo, quando há mínimo. <a href="#converge">Seção 4i</a>.</dd>
 <dt>Janela de tempo</dt><dd>Intervalo em que o serviço de um cliente pode começar. <a href="#time">Seção 4e</a>.</dd>
 <dt>Lean 4</dt><dd>Linguagem de programação e assistente de provas em que o projeto é escrito. <a href="#lean">Seção 2</a>.</dd>
 <dt>Limite inferior</dt><dd>Número menor ou igual ao custo de toda solução. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Mathlib</dt><dd>Biblioteca de matemática do Lean, de onde vêm somas finitas, conjuntos finitos e corpos ordenados. <a href="#conferir">Seção 6</a>.</dd>
 <dt>MTZ</dt><dd>Restrições de Miller, Tucker e Zemlin, que proíbem subciclos com um número crescente por cliente. <a href="#mtz">Seção 4b</a>.</dd>
 <dt>Núcleo (<i lang="en">kernel</i>)</dt><dd>Parte pequena do Lean que confere a prova final, qualquer que tenha sido o modo de construí-la. <a href="#lean">Seção 2</a>.</dd>
+<dt>Plano</dt><dd>Uma viagem escrita com células no lugar dos horários: alvos em ordem, cada um com a célula de chegada e a de partida. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Preço</dt><dd>Custo atribuído a uma ligação entre células. Supõe-se que não passe do custo real de nenhuma viagem que caiba nela. <a href="#valid">Seção 4g</a>.</dd>
 <dt>Relaxação</dt><dd>Versão mais permissiva de um problema, cujo ótimo serve de limite inferior para o do original. <a href="#inter">Antes da seção 4f</a>.</dd>
+<dt>Solução aproximada</dt><dd>Rotas exatas com horários e custos que erram no máximo η. <a href="#converge">Seção 4i</a>.</dd>
 <dt><code>sorry</code></dt><dd>Buraco declarado em uma prova. O projeto não tem nenhum. <a href="#conferir">Seção 6</a>.</dd>
 <dt>Subciclo</dt><dd>Ciclo entre clientes que não passa pelo depósito. <a href="#mtz">Seção 4b</a>.</dd>
 <dt>Tática</dt><dd>Comando que constrói parte de uma prova, como <code>decide</code> ou <code>simp</code>. <a href="#lean">Seção 2</a>.</dd>
