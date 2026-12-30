@@ -86,16 +86,12 @@ Routing in Lean elsewhere:
 With [elan](https://github.com/leanprover/elan) installed:
 
 ```sh
-lake exe cache get Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Group.Finset \
-  Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
-  Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup Mathlib.Tactic.FieldSimp \
-  Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Card Mathlib.Data.Rat.Defs Mathlib.Data.Fintype.List \
-  Mathlib.Algebra.Order.Field.Basic Mathlib.Logic.Relation Mathlib.Topology.Sequences Mathlib.Topology.Order.Real Mathlib.Topology.Instances.Real.Lemmas
+lake exe cache get $(grep -ho '^import Mathlib[.A-Za-z0-9]*' VrpLean/*.lean VrpLeanTest.lean | cut -c8- | sort -u)
 lake build
 lake test
 ```
 
-Naming the modules downloads a small part of Mathlib instead of all of it. `lake test` runs small instances against the
+Naming the modules the files import downloads a small part of Mathlib instead of all of it. `lake test` runs small instances against the
 definitions and fails if a theorem uses an axiom outside `propext`, `Classical.choice` and `Quot.sound`.
 
 `docs/pt-BR/index.html` explains the project from zero, in Portuguese. `python3 scripts/check_docs.py` checks that the
@@ -109,3 +105,7 @@ for a reader to judge.
 ## AI use
 
 The definitions and proofs were written with an AI assistant (Claude).
+
+## License
+
+[Apache License 2.0](LICENSE), the license of Mathlib.
