@@ -131,6 +131,22 @@ example : ∃ z w u, CellRelaxation hopCells z w u ∧
     ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', hopCells.price i c j c' * z k i c j c' ≤ hopSolution.cost :=
   hopSolution.relax (by norm_num [hop]) (by norm_num [hop]) hopCells
 
+/-- The single cell `[0, 4]`, priced at 1. -/
+def hopCell : Cells (Fin 1) hop where
+  lower _ := 0
+  upper _ := 4
+  cover _ h0 h4 := ⟨0, h0, h4⟩
+  kept _ _ _ _ := True
+  price _ _ _ _ := 1
+  safe_drop := by intros; trivial
+  price_le _ _ _ _ _ _ _ h _ _ _ _ := by simpa [hop] using h
+
+example : Refines hopCells hopCell fun _ => 0 where
+  lower_le := Fin.forall_fin_two.2 (by norm_num [hopCell, hopCells])
+  le_upper := Fin.forall_fin_two.2 (by norm_num [hopCell, hopCells])
+  kept := by intros; trivial
+  price_le _ := Fin.forall_fin_two.2 (by norm_num [hopCell, hopCells])
+
 /-- info: 'VRP.exists_mtz_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms exists_mtz_iff
 
@@ -157,5 +173,8 @@ example : ∃ z w u, CellRelaxation hopCells z w u ∧
 
 /-- info: 'VRP.Mission.isEmpty_solution' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Mission.isEmpty_solution
+
+/-- info: 'VRP.Refines.bound_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Refines.bound_le
 
 end VRP
