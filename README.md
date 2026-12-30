@@ -14,19 +14,23 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `TimeWindows` | A route has a valid schedule exactly when leaving as early as possible is on time | `VRP.exists_serves_iff` |
 | `TimeWindows` | The same equivalence as `model_iff`, with time windows and big-M time constraints | `VRP.model_timeWindows_iff` |
 | `CellNetwork` | In the cell relaxation of the interplanetary problem, each craft uses nothing or exactly one path from the depot to the depot that visits each target at most once | `VRP.CellFlow.shape` |
+| `Validity` | Every solution of the interplanetary problem maps to a solution of its cell relaxation that costs no more | `VRP.Mission.Solution.relax` |
+| `Validity` | So a lower bound for the relaxation is a lower bound for the problem, and if the relaxation has no solution neither has the problem | `VRP.Mission.bound_le`, `VRP.Mission.isEmpty_solution` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
 `M = n` is the classical form and `M = n + 1` gives `u i - u j + (n + 1) * x i j ≤ n` (`VRP.mtz_succ_iff`).
 In `Model` the variables count load instead of position: `u i - u j + Q * x i j ≤ Q - d j` with `d i ≤ u i ≤ Q`.
-The number of vehicles is not limited in `Model` and `TimeWindows`; in `CellNetwork` the crafts are given.
+The number of vehicles is not limited in `Model` and `TimeWindows`; in `CellNetwork` and `Validity` the crafts are given.
 
-Everything up to `TimeWindows` is a classical fact about standard models. It is the base for `CellNetwork`.
+Everything up to `TimeWindows` is a classical fact about standard models. It is the base for
+`CellNetwork` and `Validity`. There the transfer cost is an arbitrary function: that the prices of the time cells are
+below the real costs is a hypothesis (`Cells.price_le`), not something proved from orbital mechanics.
 
 ## Not here yet
 
-- Costs, and a limit on the number of vehicles.
-- That the cell relaxation is valid: every solution of the interplanetary problem maps to one of the relaxation that
-  costs no more.
+- Costs in the classical models, and a limit on the number of vehicles there.
+- That refining the time cells never worsens the bound, and that the bounds converge.
+- The transfer cost of orbital mechanics, and prices certified for it.
 
 ## Check it
 
@@ -35,8 +39,8 @@ With [elan](https://github.com/leanprover/elan) installed:
 ```sh
 lake exe cache get Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Group.Finset \
   Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
-  Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup Mathlib.Data.Fintype.Option \
-  Mathlib.Data.Rat.Defs
+  Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Card \
+  Mathlib.Algebra.Order.Monoid.WithTop   Mathlib.Data.Rat.Defs
 lake build
 lake test
 ```

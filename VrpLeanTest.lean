@@ -82,6 +82,55 @@ def pathW (_ : Fin 1) (j : Fin 2) (c c' : Fin 2) : ℚ :=
 example : CellFlow pathZ pathW fun _ => ![1, 2] := by
   constructor <;> decide +kernel
 
+/-- One craft and one target; a transfer lasts from 1 to 2 and costs its departure time plus 1. -/
+def hop : Mission (Fin 1) (Fin 1) ℚ where
+  admissible _ _ _ _ := True
+  cost _ _ t _ := t + 1
+  demand _ := 1
+  capacity _ := 1
+  budget _ := ⊤
+  ready _ := 0
+  due _ := 4
+  stayMin _ := 1
+  stayMax _ := ⊤
+  horizon := 4
+  durationMin := 1
+  durationMax := 2
+
+/-- Leave at 0, reach the target at 1, leave it at 2 and be back at 3. -/
+def hopSolution : hop.Solution where
+  launch _ := 0
+  stops _ := [(0, 1, 2)]
+  finish _ := 3
+  valid _ _ := by
+    refine ⟨⟨?_, ?_, ?_, ?_, trivial⟩, ⟨?_, ?_, ?_, ?_, ?_, le_top⟩, ⟨?_, ?_, ?_, ?_, trivial⟩⟩ <;>
+      norm_num [hop]
+  nodup _ := by simp
+  assigned j := ⟨0, by simp [Subsingleton.elim j 0], fun _ _ => Subsingleton.elim _ _⟩
+  capacity _ := by simp [hop]
+  budget _ := le_top
+
+example : hopSolution.cost = 4 := by
+  simp [Mission.Solution.cost, hopSolution, Mission.tripCost, Mission.costFrom, hop]
+  norm_num
+
+/-- Cells `[0, 2]` and `[2, 4]`; a transfer is priced as if it left when its cell opens. -/
+def hopCells : Cells (Fin 2) hop where
+  lower := ![0, 2]
+  upper := ![2, 4]
+  cover t h0 h4 := by
+    rcases le_total t 2 with h | h
+    · exact ⟨0, h0, h⟩
+    · exact ⟨1, h, h4⟩
+  kept _ _ _ _ := True
+  price _ c _ _ := ![0, 2] c + 1
+  safe_drop := by intros; trivial
+  price_le _ _ _ _ _ _ _ h _ _ _ _ := by simpa [hop] using h
+
+example : ∃ z w u, CellRelaxation hopCells z w u ∧
+    ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', hopCells.price i c j c' * z k i c j c' ≤ hopSolution.cost :=
+  hopSolution.relax (by norm_num [hop]) (by norm_num [hop]) hopCells
+
 /-- info: 'VRP.exists_mtz_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms exists_mtz_iff
 
@@ -102,5 +151,11 @@ example : CellFlow pathZ pathW fun _ => ![1, 2] := by
 
 /-- info: 'VRP.CellFlow.shape' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CellFlow.shape
+
+/-- info: 'VRP.Mission.bound_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Mission.bound_le
+
+/-- info: 'VRP.Mission.isEmpty_solution' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Mission.isEmpty_solution
 
 end VRP

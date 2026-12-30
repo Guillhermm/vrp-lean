@@ -18,7 +18,7 @@ open Relation
 
 variable {V C K R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
 
-/-- The rows of the relaxation that shape its solutions. Capacity and budget are not needed here. -/
+/-- The rows of the relaxation that shape its solutions. Capacity, budget and the bounds on `u` are not needed here. -/
 structure CellFlow [Fintype V] [Fintype C] [Fintype K] (z : K → Option V → C → Option V → C → R)
     (w : K → V → C → C → R) (u : K → V → R) : Prop where
   z_binary : ∀ k i c j c', z k i c j c' = 0 ∨ z k i c j c' = 1
@@ -162,6 +162,7 @@ structure IsPath (z : Option V → C → Option V → C → R) (w : V → C → 
   transfer : ∀ i c j c', z (some i) c (some j) c' = 1 ↔ ∃ a b, [(i, a, c), (j, c', b)] <:+: p
   launch : ∀ c j c', z none c (some j) c' = 1 ↔ c = c₀ ∧ ∃ b t, p = (j, c', b) :: t
   back : ∀ i c c', z (some i) c none c' = 1 ↔ c' = c₁ ∧ ∃ s a, p = s ++ [(i, a, c)]
+  no_direct : ∀ c c', z none c none c' = 0
 
 /-- Shape of solutions: each craft uses no pair at all or exactly the pairs of one path. -/
 theorem CellFlow.shape [Fintype V] [Fintype C] [Fintype K] {z : K → Option V → C → Option V → C → R}
@@ -233,7 +234,7 @@ theorem CellFlow.shape [Fintype V] [Fintype C] [Fintype K] {z : K → Option V �
     obtain ⟨c₁, h₁⟩ := tail (b := l) (s := s) (by simp [hl])
     have mem (a : Visit) : a ∈ b :: t := by simpa using cov a
     refine ⟨c₀, (b :: t).map Subtype.val, c₁, by simp, ?_, fun j c c' => ?_, fun i c j c' => ?_, fun c j c' => ?_,
-      fun i c c' => ?_⟩
+      fun i c c' => ?_, h.no_loop k none⟩
     · rw [List.map_map]
       exact List.Nodup.map (fun _ _ => ext) (by simpa using hr.nodup)
     · refine ⟨fun e => List.mem_map.2 ⟨⟨_, e⟩, mem _, rfl⟩, fun e => ?_⟩
