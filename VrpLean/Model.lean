@@ -5,8 +5,9 @@ import Mathlib.Data.List.Nodup
 # The two-index integer model with load variables
 
 `x i j` says that a vehicle goes from customer `i` straight to customer `j`, `start j` that `j` is the first
-customer of a route, `finish i` that `i` is the last one, and `u i` is the load collected up to and including `i`.
-With positive demands the solutions of the model are exactly the feasible sets of routes (`model_iff`).
+customer of a route, `finish i` that `i` is the last one, and `u i` is at least the load collected up to and including `i`.
+With positive demands, the values of `x`, `start` and `finish` that solve the model are exactly those of the feasible
+sets of routes (`model_iff`). The number of vehicles is not limited.
 -/
 
 namespace VRP
