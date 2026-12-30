@@ -46,6 +46,20 @@ example : MTZ 3 path ![1, 2, 3] := by
   unfold MTZ path
   decide +kernel
 
+/-- Two customers served by one vehicle: `0` first, then `1`. -/
+example : (⟨fun _ => 1, 2⟩ : Instance (Fin 2) ℚ).Model (fun i j => if i = 0 ∧ j = 1 then 1 else 0)
+    ![1, 0] ![0, 1] ![1, 2] := by
+  constructor
+  · constructor <;> decide +kernel
+  all_goals decide +kernel
+
+/-- `0 < demand i` is needed in `model_iff`: with zero demands the model accepts the cycle 0 → 1 → 0. -/
+example : (⟨fun _ => 0, 1⟩ : Instance (Fin 2) ℚ).Model (fun i j => if i = j then 0 else 1)
+    ![0, 0] ![0, 0] ![0, 0] := by
+  constructor
+  · constructor <;> decide +kernel
+  all_goals decide +kernel
+
 /-- info: 'VRP.exists_mtz_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms exists_mtz_iff
 
@@ -54,5 +68,11 @@ example : MTZ 3 path ![1, 2, 3] := by
 
 /-- info: 'VRP.Instance.Feasible.exists_mtz' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Instance.Feasible.exists_mtz
+
+/-- info: 'VRP.exists_routes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms exists_routes
+
+/-- info: 'VRP.model_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms model_iff
 
 end VRP
