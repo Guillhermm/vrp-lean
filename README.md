@@ -112,6 +112,11 @@ for a reader to judge.
 
 The definitions and demonstrations were produced with the support of an AI assistant (Claude) and validated by Guilherme Zeni.
 
+## Cite
+
+DOI [10.5281/zenodo.25802674](https://doi.org/10.5281/zenodo.25802674) always leads to the latest version. Each release also has its own
+DOI on Zenodo; a paper that relies on a result should cite that one. `CITATION.cff` has the other fields.
+
 ## License
 
 [Apache License 2.0](LICENSE), the license of Mathlib.
