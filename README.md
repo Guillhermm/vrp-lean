@@ -81,6 +81,17 @@ Routing in Lean elsewhere:
   routes and proves that a timing is feasible exactly when the earliest schedule meets the windows, the same fact as
   `VRP.exists_serves_iff`.
 
+Lambert's problem in Lean elsewhere:
+
+- [leanexe](https://github.com/exaspec/leanexe) (J. Stephens, `Demos/Orbit`, November 2026) came first with the argument of
+  `TimeOfFlight`: the time of flight as an integral in the angle parameter, its strict decrease on the two sides of 0, and
+  the single root. The version here was written before finding it. It also proves what is only cited here: that the
+  formula gives the motion under Newton's equation, when the two positions and the center are not on one line
+  (`lambert_newton`).
+- On paper, uniqueness for zero revolutions is in C. Simó, *Collectanea Mathematica* 24, 1973, and in A. Albouy and
+  A. J. Ureña, 2020, [doi:10.1140/epjst/e2020-900198-x](https://doi.org/10.1140/epjst/e2020-900198-x), Theorem 7.2 of the
+  [preprint](https://arxiv.org/abs/2001.09301).
+
 ## Check it
 
 With [elan](https://github.com/leanprover/elan) installed:

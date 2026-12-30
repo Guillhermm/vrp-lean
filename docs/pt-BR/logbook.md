@@ -76,3 +76,8 @@ A revisão assinou os enunciados e pegou um teste que não testava nada: ele sup
 
 ### Passo 16. De ponta a ponta
 Um único teorema junta tudo: com preços certificados, uma cota da relaxação é uma cota do problema com o custo orbital, e se a relaxação não tem solução, o problema também não tem. O que vem de fora aparece nas hipóteses: os certificados, calculados com aritmética de intervalos, e a cota que o solver informa para a relaxação.
+
+### Passo 17. A prova já existia
+A busca na literatura, feita só depois de a prova estar pronta, achou o argumento do passo 12 já publicado em Lean, em novembro de 2026, no repositório leanexe. A unicidade da solução é conhecida em papel desde 1973. O crédito está no README. A lição: buscar antes de provar.
+
+O mesmo repositório prova que a fórmula de Lambert descreve o movimento pela lei de Newton, fora do caso de posições alinhadas com o centro. É quase toda a hipótese física que o artigo cita da literatura.
