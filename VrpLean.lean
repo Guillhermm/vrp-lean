@@ -4,7 +4,12 @@ import VrpLean.Decode
 import VrpLean.Model
 import VrpLean.TimeWindows
 import VrpLean.CellNetwork
+import VrpLean.Mission
+import VrpLean.Plans
 import VrpLean.Validity
 import VrpLean.BoxCosts
 import VrpLean.Refinement
 import VrpLean.Hohmann
+import VrpLean.Envelope
+import VrpLean.Limit
+import VrpLean.Convergence

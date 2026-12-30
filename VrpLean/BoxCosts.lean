@@ -18,15 +18,27 @@ def Mission.withCost (P : Mission V K R) (δ : Option V → Option V → R → R
     admissible := fun i j t d => δ i j t d ≠ ⊤ ∧ δ i j t d ≤ limit
     cost := fun i j t d => (δ i j t d).untopD 0 }
 
-/-- The departure times `t` in cell `c` and durations `d` that arrive in cell `c'`. -/
+/-- The departure times `t` and durations `d` that a transfer may have. -/
+structure Mission.Domain (P : Mission V K R) (t d : R) : Prop where
+  start_nonneg : 0 ≤ t
+  le_horizon : t + d ≤ P.horizon
+  durationMin_le : P.durationMin ≤ d
+  le_durationMax : d ≤ P.durationMax
+
+/-- The points of the domain that depart in cell `c` and arrive in cell `c'`. -/
 def Mission.Box (P : Mission V K R) (lower upper : C → R) (c c' : C) (t d : R) : Prop :=
-  (lower c ≤ t ∧ t ≤ upper c) ∧ (lower c' ≤ t + d ∧ t + d ≤ upper c') ∧ P.durationMin ≤ d ∧ d ≤ P.durationMax
+  (lower c ≤ t ∧ t ≤ upper c) ∧ (lower c' ≤ t + d ∧ t + d ≤ upper c') ∧ P.Domain t d
 
 omit [IsStrictOrderedRing R] in
-theorem Mission.Leg.box {P : Mission V K R} {i j : Option V} {t t' : R} (h : P.Leg i j t t') {lower upper : C → R}
-    {c c' : C} (h1 : lower c ≤ t) (h2 : t ≤ upper c) (h3 : lower c' ≤ t') (h4 : t' ≤ upper c') :
-    P.Box lower upper c c' t (t' - t) :=
-  ⟨⟨h1, h2⟩, ⟨by simpa using h3, by simpa using h4⟩, h.durationMin_le, h.le_durationMax⟩
+theorem Mission.Leg.box {P : Mission V K R} {δ : Option V → Option V → R → R → WithTop R} {limit : WithTop R}
+    {i j : Option V} {t t' : R} (h : (P.withCost δ limit).Leg i j t t') {lower upper : C → R} {c c' : C}
+    (h1 : lower c ≤ t) (h2 : t ≤ upper c) (h3 : lower c' ≤ t') (h4 : t' ≤ upper c') :
+    P.Box lower upper c c' t (t' - t) := by
+  refine ⟨⟨h1, h2⟩, ?_, ⟨h.start_nonneg, ?_, h.durationMin_le, h.le_durationMax⟩⟩
+  · rw [add_sub_cancel]
+    exact ⟨h3, h4⟩
+  · rw [add_sub_cancel]
+    exact h.le_horizon
 
 /-- `price_le` is (V1): a price is at most the cost everywhere in its box. `safe_drop` is (V2): a pair is dropped only
 if no point of its box has a defined cost within the threshold. -/

@@ -200,4 +200,67 @@ example : State.OnArc (⟨0, 7 / 5, 0⟩ : State ℚ) (-1 / 50) (7 / 5) 1 ∧
 /-- info: 'VRP.State.floor_outer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms State.floor_outer
 
+/-- info: 'VRP.State.floor_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms State.floor_total
+
+/-- info: 'VRP.Mission.ArcCost.hohmann_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Mission.ArcCost.hohmann_le
+
+/-- info: 'VRP.CellPlan.relax' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CellPlan.relax
+
+/-- info: 'VRP.CellRelaxation.exists_plan' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms CellRelaxation.exists_plan
+
+/-- One target, times from 0 to 2, transfers that last 1. -/
+noncomputable def jumpMission : Mission (Fin 1) (Fin 1) ℝ where
+  admissible _ _ _ _ := True
+  cost _ _ _ _ := 0
+  demand _ := 0
+  capacity _ := 0
+  budget _ := ⊤
+  ready _ := 0
+  due _ := 2
+  stayMin _ := 0
+  stayMax _ := ⊤
+  horizon := 2
+  durationMin := 1
+  durationMax := 1
+
+open Classical in
+/-- A cost that jumps from 1 to 0 just after departure time 0. -/
+noncomputable def jumpCost (_ _ : Option (Fin 1)) (t _ : ℝ) : WithTop ℝ := if t ≤ 0 then ((1 : ℝ) : WithTop ℝ) else 0
+
+/-- The regularized cost takes the lower side of the jump: it is 0 at time 0, where the cost is 1. -/
+example (i j : Option (Fin 1)) : jumpMission.envelope jumpCost i j 0 1 = 0 ∧ jumpCost i j 0 1 = ((1 : ℝ) : WithTop ℝ) := by
+  have nonneg : ∀ i j t d, jumpMission.Domain t d → 0 ≤ jumpCost i j t d := fun i j t d _ => by
+    unfold jumpCost
+    split_ifs
+    · exact WithTop.coe_le_coe.2 zero_le_one
+    · exact le_rfl
+  have near : jumpMission.Near (jumpCost i j) 0 1 0 := fun ε hε => by
+    have h : 0 < min (ε / 2) 1 := lt_min (by linarith) one_pos
+    have h1 := min_le_left (ε / 2) 1
+    have h2 := min_le_right (ε / 2) 1
+    refine ⟨min (ε / 2) 1, 1, ⟨h.le, ?_, le_rfl, le_rfl⟩, ?_, by simpa using hε, ?_⟩
+    · show _ ≤ (2 : ℝ)
+      linarith
+    · rw [sub_zero, abs_of_pos h]
+      linarith
+    · simp only [jumpCost, not_le.2 h, ite_false]
+      exact WithTop.coe_le_coe.2 (by linarith)
+  refine ⟨le_antisymm (near.envelope_le nonneg) ?_, by simp [jumpCost]⟩
+  cases h : jumpMission.envelope jumpCost i j 0 1 with
+  | top => exact le_top
+  | coe x => exact WithTop.coe_le_coe.2 ((Mission.near_of_envelope h).nonneg nonneg)
+
+/-- info: 'VRP.Tight.optimum_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tight.optimum_le
+
+/-- info: 'VRP.tendsto_optimum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms tendsto_optimum
+
+/-- info: 'VRP.eventually_infeasible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms eventually_infeasible
+
 end VRP

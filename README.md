@@ -17,7 +17,11 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `Validity` | Every solution of the interplanetary problem maps to a solution of its cell relaxation that costs no more | `VRP.Mission.Solution.relax` |
 | `Validity` | So a lower bound for the relaxation is a lower bound for the problem, and if the relaxation has no solution neither has the problem | `VRP.Mission.bound_le`, `VRP.Mission.isEmpty_solution` |
 | `Refinement` | The optimum of the relaxation does not decrease with finer cells, if dropped pairs stay dropped and prices do not fall; any finer cells can be repaired to meet this | `VRP.Refines.bound_le`, `VRP.Cells.refines_refine` |
-| `Hohmann` | Between circular orbits, each burn of any arc is at least that of the Hohmann transfer, whatever the plane, shape and duration | `VRP.State.floor_inner`, `VRP.State.floor_outer` |
+| `Plans` | The solutions of the relaxation correspond to lists of stops with a cell for each arrival and departure, at equal cost | `VRP.CellPlan.relax`, `VRP.CellRelaxation.exists_plan` |
+| `Convergence` | As the cells shrink and the prices tighten, the optimum of the relaxation tends to that of the problem with a regularized cost, and never exceeds it | `VRP.tendsto_optimum`, `VRP.Tight.optimum_le` |
+| `Convergence` | If the regularized problem has no solution, and the threshold or every budget is finite, neither has the relaxation once the cells are small enough | `VRP.eventually_infeasible` |
+| `Hohmann` | Between circular orbits, given that an arc conserves energy and angular momentum, each squared burn is at least that of the Hohmann transfer, whatever the plane, shape and duration, and so is the total | `VRP.State.floor_inner`, `VRP.State.floor_outer`, `VRP.State.floor_total` |
+| `Hohmann` | If every transfer costs at least the burns of some arc, the Hohmann cost is a valid floor for the prices | `VRP.Mission.ArcCost.hohmann_le`, `VRP.Cells.raise` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
 `M = n` is the classical form and `M = n + 1` gives `u i - u j + (n + 1) * x i j ≤ n` (`VRP.mtz_succ_iff`).
@@ -29,14 +33,16 @@ files from `CellNetwork` on. In those the transfer cost is an arbitrary function
 below the real costs (`Cells.price_le`) and that no usable pair is dropped (`Cells.safe_drop`) are hypotheses, not
 something proved from orbital mechanics. `Cells.ofBoxes` states them over boxes of departure time and duration.
 
+`Convergence` is over the real numbers. The regularized cost is the lower semicontinuous envelope of the cost
+(`Mission.envelope`): where the cost jumps, it takes the lower side. The limit of the bounds is the optimum of that
+problem, which may be below the real one. The hypotheses on the cells are in `Tight`.
+
 ## Not here yet
 
 - Costs in the classical models, and a limit on the number of vehicles there.
-- That the optimum of the relaxation converges as the cells shrink. Its limit is the optimum of a regularized problem,
-  which may be below the real one.
 - The running maximum of the bounds a solver reports.
-- The transfer cost as a function of departure and duration (the Lambert problem), and prices certified for it. The
-  Hohmann floor is there, with conservation of energy and angular momentum taken as the description of an arc.
+- The transfer cost as a function of departure and duration (the Lambert problem), and prices certified for it. That
+  this cost is the burns of a real arc is a hypothesis (`Mission.ArcCost`).
 
 ## Sources and related work
 
@@ -65,7 +71,8 @@ With [elan](https://github.com/leanprover/elan) installed:
 lake exe cache get Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Group.Finset \
   Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
   Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup Mathlib.Tactic.FieldSimp \
-  Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Card Mathlib.Data.Rat.Defs
+  Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Card Mathlib.Data.Rat.Defs Mathlib.Data.Fintype.List \
+  Mathlib.Topology.Sequences Mathlib.Topology.Order.Real Mathlib.Topology.Instances.Real.Lemmas
 lake build
 lake test
 ```

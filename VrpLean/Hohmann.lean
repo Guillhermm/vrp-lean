@@ -1,3 +1,4 @@
+import VrpLean.Validity
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -64,11 +65,11 @@ theorem OnArc.le_burnSq {v : State R} {E h r s : R} (hv : v.OnArc E h r) (hr : 0
 
 end State
 
-/-- The data of a transfer between circular orbits of radii `a < b`: the speeds of the two bodies and the angular
+/-- The data of a transfer between circular orbits of radii `a ≤ b`: the speeds of the two bodies and the angular
 momentum `g` of the Hohmann ellipse. -/
 structure Orbits (a b sa sb g : R) : Prop where
   pos : 0 < a
-  lt : a < b
+  le : a ≤ b
   inner_nonneg : 0 ≤ sa
   outer_nonneg : 0 ≤ sb
   inner : sa ^ 2 = 1 / a
@@ -81,19 +82,19 @@ namespace Orbits
 variable {a b sa sb g : R}
 
 omit [IsStrictOrderedRing R] in
-theorem outer_pos (o : Orbits a b sa sb g) : 0 < b := o.pos.trans o.lt
+theorem outer_pos (o : Orbits a b sa sb g) : 0 < b := o.pos.trans_le o.le
 
 theorem le_hohmann (o : Orbits a b sa sb g) : a ≤ g ^ 2 := by
   have := o.pos
   have := o.outer_pos
   rw [o.hohmann, le_div_iff₀ (by positivity)]
-  nlinarith [o.lt]
+  nlinarith [o.le]
 
 theorem hohmann_le (o : Orbits a b sa sb g) : g ^ 2 ≤ b := by
   have := o.pos
   have := o.outer_pos
   rw [o.hohmann, div_le_iff₀ (by positivity)]
-  nlinarith [o.lt]
+  nlinarith [o.le]
 
 /-- On the Hohmann ellipse both ends are apsides, with the same energy. -/
 theorem balance (o : Orbits a b sa sb g) : g ^ 2 / a ^ 2 - 2 / a = g ^ 2 / b ^ 2 - 2 / b := by
@@ -124,7 +125,7 @@ theorem hohmann_div_le (o : Orbits a b sa sb g) : g / b ^ 2 ≤ sa / a := by
     rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_right o.hohmann_le (by positivity : 0 ≤ b ^ 3)]
   rw [h1]
-  exact h2.trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ ha.le o.lt.le 3))
+  exact h2.trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ ha.le o.le 3))
 
 theorem outer_div_le (o : Orbits a b sa sb g) : sb / b ≤ g / a ^ 2 := by
   have ha := o.pos
@@ -135,7 +136,7 @@ theorem outer_div_le (o : Orbits a b sa sb g) : sb / b ≤ g / a ^ 2 := by
     rw [div_pow, div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_right o.le_hohmann (by positivity : 0 ≤ a ^ 3)]
   rw [h1]
-  exact (one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ ha.le o.lt.le 3)).trans h2
+  exact (one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ ha.le o.le 3)).trans h2
 
 end Orbits
 
@@ -192,5 +193,50 @@ theorem State.floor_outer (o : Orbits a b sa sb g) (hh : 0 ≤ h) (hv : v.OnArc 
     have h4 : (h ^ 2 - g ^ 2) / a ^ 2 = h ^ 2 / a ^ 2 - g ^ 2 / a ^ 2 := by ring
     have h5 : 2 * (sb / b) * (h - g) = 2 * sb * (h / b) - 2 * sb * (g / b) := by ring
     linarith [hv.reach o.pos]
+
+/-- The two burns together cost at least those of the Hohmann transfer. -/
+theorem State.floor_total (o : Orbits a b sa sb g) (hh : 0 ≤ h) (hv : v.OnArc E h a) (hw : w.OnArc E h b) {p q : R}
+    (hp : 0 ≤ p) (hq : 0 ≤ q) (hpv : p ^ 2 = v.burnSq sa) (hqw : q ^ 2 = w.burnSq sb) :
+    |g / a - sa| + |g / b - sb| ≤ p + q := by
+  refine add_le_add (abs_le_of_sq_le_sq ?_ hp) (abs_le_of_sq_le_sq ?_ hq)
+  · rw [hpv]
+    exact State.floor_inner o hh hv hw
+  · rw [hqw, show (g / b - sb) ^ 2 = (sb - g / b) ^ 2 by ring]
+    exact State.floor_outer o hh hv hw
+
+section Price
+
+variable {V C K : Type*} {P : Mission V K R}
+
+/-- Body `i` moves at radius `r i` with speed `s i`, and an allowed transfer costs at least the two burns of some arc
+between its bodies. -/
+def Mission.ArcCost (P : Mission V K R) (r s : Option V → R) : Prop :=
+  ∀ i j t t', i ≠ j → P.Leg i j t t' → ∃ (E h p q : R) (v w : State R), 0 ≤ h ∧ v.OnArc E h (r i) ∧ w.OnArc E h (r j) ∧
+    0 ≤ p ∧ 0 ≤ q ∧ p ^ 2 = v.burnSq (s i) ∧ q ^ 2 = w.burnSq (s j) ∧ p + q ≤ P.cost i j t (t' - t)
+
+/-- Every allowed transfer costs at least the Hohmann transfer between its bodies. -/
+theorem Mission.ArcCost.hohmann_le {r s : Option V → R} (hc : P.ArcCost r s) {g : Option V → Option V → R}
+    (hg : ∀ i j, g i j = g j i) (ho : ∀ i j, i ≠ j → r i ≤ r j → Orbits (r i) (r j) (s i) (s j) (g i j))
+    (i j : Option V) (t t' : R) (hij : i ≠ j) (hl : P.Leg i j t t') :
+    |g i j / r i - s i| + |g i j / r j - s j| ≤ P.cost i j t (t' - t) := by
+  obtain ⟨E, h, p, q, v, w, hh, hv, hw, hp, hq, h1, h2, h3⟩ := hc i j t t' hij hl
+  refine le_trans ?_ h3
+  rcases le_total (r i) (r j) with hr | hr
+  · exact State.floor_total (ho i j hij hr) hh hv hw hp hq h1 h2
+  · have := State.floor_total (ho j i hij.symm hr) hh hw hv hq hp h2 h1
+    rw [hg i j]
+    linarith
+
+/-- Prices raised to a floor `f` that every allowed transfer respects. -/
+def Cells.raise (N : Cells C P) (f : Option V → Option V → R)
+    (hf : ∀ i j t t', i ≠ j → P.Leg i j t t' → f i j ≤ P.cost i j t (t' - t)) : Cells C P :=
+  { N with
+    kept := fun i c j c' => i ≠ j ∧ N.kept i c j c'
+    price := fun i c j c' => max (N.price i c j c') (f i j)
+    safe_drop := fun i c j c' t t' hij h1 h2 h3 h4 hl => ⟨hij, N.safe_drop i c j c' t t' hij h1 h2 h3 h4 hl⟩
+    price_le := fun i c j c' t t' hk h1 h2 h3 h4 hl =>
+      max_le (N.price_le i c j c' t t' hk.2 h1 h2 h3 h4 hl) (hf i j t t' hk.1 hl) }
+
+end Price
 
 end VRP

@@ -29,3 +29,13 @@ Toda viagem real aparece na relaxação com custo igual ou menor. Com células m
 
 ### Passo 7. O piso de Hohmann
 Entre duas órbitas circulares, cada queima de qualquer arco é pelo menos a da transferência de Hohmann, seja qual for o plano, a forma ou a duração. A prova usa só a conservação da energia e do momento angular, que entra como descrição do arco. O exemplo do teste usa raios 1 e 49, porque aí todas as velocidades são frações.
+
+A revisão achou três faltas: raios iguais, a soma das duas queimas e a ligação com o preço das células. As três entraram.
+
+### Passo 8. Planos de células
+A prova de validade usava uma célula por instante. A convergência precisa escolher a célula de cada trecho separadamente, então a prova foi dividida: agora há uma peça intermediária, a lista de paradas com células. As soluções da relaxação e essas listas se correspondem, com o mesmo custo. A volta, da solução para a lista, compilou na primeira tentativa.
+
+### Passo 9. A convergência
+O artigo passa por uma cadeia de subsequências e por limites inferiores de somas. Em Lean a prova ficou mais direta: uma "solução aproximada com erro η" tem as rotas fixas e os horários e custos quase certos. Com infinitas dessas soluções, alguma escolha de rotas se repete, os horários têm um ponto limite, e no limite o erro some. Incluir o custo de cada trecho entre as coordenadas dispensou os limites inferiores.
+
+Foi preciso baixar a parte de topologia da Mathlib, 638 arquivos. O espaço livre do Mac ficou em 5,5 GB.
