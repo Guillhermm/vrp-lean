@@ -105,11 +105,6 @@ lake test
 Naming the modules the files import downloads a small part of Mathlib instead of all of it. `lake test` runs small instances against the
 definitions and fails if a theorem uses an axiom outside `propext`, `Classical.choice` and `Quot.sound`.
 
-`docs/pt-BR/index.html` explains the project from zero, in Portuguese. `python3 scripts/check_docs.py` checks that the
-Lean code it quotes is still the code in the files.
-
-`docs/pt-BR/logbook.md` records the steps in the order they happened.
-
 Lean checks the proofs. Whether the definitions in `VrpLean/` say what they should is
 for a reader to judge.
 
