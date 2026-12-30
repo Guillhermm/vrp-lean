@@ -17,6 +17,7 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `Validity` | Every solution of the interplanetary problem maps to a solution of its cell relaxation that costs no more | `VRP.Mission.Solution.relax` |
 | `Validity` | So a lower bound for the relaxation is a lower bound for the problem, and if the relaxation has no solution neither has the problem | `VRP.Mission.bound_le`, `VRP.Mission.isEmpty_solution` |
 | `Refinement` | The optimum of the relaxation does not decrease with finer cells, if dropped pairs stay dropped and prices do not fall; any finer cells can be repaired to meet this | `VRP.Refines.bound_le`, `VRP.Cells.refines_refine` |
+| `Hohmann` | Between circular orbits, each burn of any arc is at least that of the Hohmann transfer, whatever the plane, shape and duration | `VRP.State.floor_inner`, `VRP.State.floor_outer` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
 `M = n` is the classical form and `M = n + 1` gives `u i - u j + (n + 1) * x i j ≤ n` (`VRP.mtz_succ_iff`).
@@ -34,7 +35,8 @@ something proved from orbital mechanics. `Cells.ofBoxes` states them over boxes 
 - That the optimum of the relaxation converges as the cells shrink. Its limit is the optimum of a regularized problem,
   which may be below the real one.
 - The running maximum of the bounds a solver reports.
-- The transfer cost of orbital mechanics, and prices certified for it.
+- The transfer cost as a function of departure and duration (the Lambert problem), and prices certified for it. The
+  Hohmann floor is there, with conservation of energy and angular momentum taken as the description of an arc.
 
 ## Sources and related work
 
@@ -62,7 +64,7 @@ With [elan](https://github.com/leanprover/elan) installed:
 ```sh
 lake exe cache get Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOperators.Group.Finset \
   Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
-  Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup \
+  Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup Mathlib.Tactic.FieldSimp \
   Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Card Mathlib.Data.Rat.Defs
 lake build
 lake test
@@ -73,6 +75,8 @@ definitions and fails if a theorem uses an axiom outside `propext`, `Classical.c
 
 `docs/pt-BR/index.html` explains the project from zero, in Portuguese. `python3 scripts/check_docs.py` checks that the
 Lean code it quotes is still the code in the files.
+
+`docs/pt-BR/logbook.md` records the steps in the order they happened.
 
 Lean checks the proofs. Whether the definitions in `VrpLean/` say what they should is
 for a reader to judge.

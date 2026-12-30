@@ -147,6 +147,17 @@ example : Refines hopCells hopCell fun _ => 0 where
   kept := by intros; trivial
   price_le _ := Fin.forall_fin_two.2 (by norm_num [hopCell, hopCells])
 
+/-- Radii 1 and 49, where every speed is rational: the bodies move at 1 and 1/7, the Hohmann ellipse has momentum 7/5. -/
+theorem farOrbits : Orbits (1 : ℚ) 49 1 (1 / 7) (7 / 5) := by
+  constructor <;> norm_num
+
+/-- The two ends of the Hohmann ellipse are on one arc, and their burns are exactly the floors. -/
+example : State.OnArc (⟨0, 7 / 5, 0⟩ : State ℚ) (-1 / 50) (7 / 5) 1 ∧
+    State.OnArc (⟨0, 1 / 35, 0⟩ : State ℚ) (-1 / 50) (7 / 5) 49 ∧
+    State.burnSq (⟨0, 7 / 5, 0⟩ : State ℚ) 1 = (7 / 5 / 1 - 1) ^ 2 ∧
+    State.burnSq (⟨0, 1 / 35, 0⟩ : State ℚ) (1 / 7) = (1 / 7 - 7 / 5 / 49) ^ 2 := by
+  refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> norm_num [State.burnSq]
+
 /-- info: 'VRP.exists_mtz_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms exists_mtz_iff
 
@@ -182,5 +193,11 @@ example : Refines hopCells hopCell fun _ => 0 where
 
 /-- info: 'VRP.Cells.refines_refine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Cells.refines_refine
+
+/-- info: 'VRP.State.floor_inner' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms State.floor_inner
+
+/-- info: 'VRP.State.floor_outer' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms State.floor_outer
 
 end VRP
