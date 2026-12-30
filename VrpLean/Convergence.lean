@@ -220,19 +220,27 @@ section Convergence
 
 variable [Fintype V] [Fintype K] {P : Mission V K ℝ} {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ} {limit : WithTop ℝ}
 
-/-- The optimum of the relaxation is at most that of the problem with the regularized cost. -/
-theorem Tight.optimum_le [Fintype C] {N : Cells C (P.withCost δ limit)} {h ε : ℝ} (hN : Tight N h ε)
+/-- The optimum of the relaxation is at most that of the problem with the regularized cost, if prices respect (V1) and
+no pair is dropped that (K) keeps. -/
+theorem Cells.optimum_le [Fintype C] {N : Cells C (P.withCost δ limit)}
+    (hp : ∀ i c j c', i ≠ j → N.kept i c j c' → ∀ t d, P.Box N.lower N.upper c c' t d →
+      (N.price i c j c' : WithTop ℝ) ≤ δ i j t d)
+    (hk : ∀ i c j c', i ≠ j → InfLe (P.Box N.lower N.upper c c') (δ i j) limit → N.kept i c j c')
     (hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin) :
     N.optimum ≤ (P.withCost (P.envelope δ) limit).optimum := by
   have : Nonempty C := ⟨(N.cover 0 le_rfl hT).choose⟩
   refine le_iInf fun S => ?_
-  obtain ⟨Q, hQ⟩ := Mission.Solution.exists_plan (P := P.withCost δ limit) (hN.carries_envelope hd) S
+  obtain ⟨Q, hQ⟩ := Mission.Solution.exists_plan (P := P.withCost δ limit) (N.carries_envelope hp hk hd) S
   obtain ⟨z, w, u, h, he⟩ := Q.relax
   unfold Cells.optimum
   refine iInf_le_of_le z ?_
   refine iInf_le_of_le w ?_
   refine iInf_le_of_le u ?_
   exact iInf_le_of_le h (EReal.coe_le_coe_iff.2 (he.trans_le hQ))
+
+theorem Tight.optimum_le [Fintype C] {N : Cells C (P.withCost δ limit)} {h ε : ℝ} (hN : Tight N h ε)
+    (hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin) : N.optimum ≤ (P.withCost (P.envelope δ) limit).optimum :=
+  Cells.optimum_le hN.price_le (fun i c j c' hij => (hN.kept_iff i c j c' hij).2) hT hd
 
 variable {C : ℕ → Type*} [∀ q, Fintype (C q)] {N : ∀ q, Cells (C q) (P.withCost δ limit)} {h ε : ℕ → ℝ}
 

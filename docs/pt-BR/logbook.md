@@ -39,3 +39,11 @@ A prova de validade usava uma célula por instante. A convergência precisa esco
 O artigo passa por uma cadeia de subsequências e por limites inferiores de somas. Em Lean a prova ficou mais direta: uma "solução aproximada com erro η" tem as rotas fixas e os horários e custos quase certos. Com infinitas dessas soluções, alguma escolha de rotas se repete, os horários têm um ponto limite, e no limite o erro some. Incluir o custo de cada trecho entre as coordenadas dispensou os limites inferiores.
 
 Foi preciso baixar a parte de topologia da Mathlib, 638 arquivos. O espaço livre do Mac ficou em 5,5 GB.
+
+A revisão assinou os enunciados e apontou duas lacunas. A parte (i) pedia hipóteses demais: bastam os preços abaixo do custo e metade da regra de descarte. E faltava mostrar que as hipóteses podem ser cumpridas. Agora há uma construção para qualquer custo não negativo, com células uniformes e preço igual ao ínfimo da caixa. Quando o custo não tem saltos para baixo, o limite é o ótimo do problema original.
+
+### Passo 10. A fórmula de Lambert e o piso
+A fórmula de Lancaster e Blanchard escreve o arco entre duas posições por meio de uma incógnita. Para qualquer valor dela, mesmo um que não acerte a duração, as velocidades são as de um arco com energia e momento angular definidos. Por isso o piso de Hohmann vale para o custo calculado, sem usar o fato citado da literatura. O teste usa ângulo de 180 graus e raios 1 e 49: com a incógnita em zero a fórmula devolve exatamente a transferência de Hohmann.
+
+### Passo 11. Cota por amostras
+Valores em alguns pontos, com o erro da conta e a rapidez com que o custo varia, dão uma cota para a caixa inteira. A rapidez ainda é hipótese: provar isso pede derivadas.

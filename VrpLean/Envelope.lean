@@ -7,7 +7,7 @@ import Mathlib.Topology.Order.Real
 
 `Mission.envelope` is the lower semicontinuous envelope of a cost: at each point, the smallest limit of costs of nearby
 points of the domain. `Tight` gathers what the convergence theorem asks of the cells, and
-`Tight.carries_envelope` says that such cells also carry the transfers of the regularized problem.
+`Cells.carries_envelope` says that such cells also carry the transfers of the regularized problem.
 -/
 
 namespace VRP
@@ -88,9 +88,14 @@ theorem exists_frequently_eq {ι : Type*} [Finite ι] (f : ℕ → ι) : ∃ a, 
   obtain ⟨n, hn⟩ := (eventually_all.2 h).exists
   exact hn _ rfl
 
-/-- The box of a regularized transfer is the one that contains infinitely many of the points that define its cost. -/
-theorem Tight.carries_envelope [Finite C] {P : Mission V K ℝ} {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ}
-    {limit : WithTop ℝ} {N : Cells C (P.withCost δ limit)} {h ε : ℝ} (hN : Tight N h ε) (hd : 0 ≤ P.durationMin) :
+/-- The box of a regularized transfer is the one that contains infinitely many of the points that define its cost. Only
+(V1) and one half of (K) are used. -/
+theorem Cells.carries_envelope [Finite C] {P : Mission V K ℝ} {δ : Option V → Option V → ℝ → ℝ → WithTop ℝ}
+    {limit : WithTop ℝ} {N : Cells C (P.withCost δ limit)}
+    (hp : ∀ i c j c', i ≠ j → N.kept i c j c' → ∀ t d, P.Box N.lower N.upper c c' t d →
+      (N.price i c j c' : WithTop ℝ) ≤ δ i j t d)
+    (hk : ∀ i c j c', i ≠ j → InfLe (P.Box N.lower N.upper c c') (δ i j) limit → N.kept i c j c')
+    (hd : 0 ≤ P.durationMin) :
     N.Carries (P.withCost (P.envelope δ) limit) := by
   intro i j t t' hij hl
   obtain ⟨hx, hlim⟩ := hl.admissible
@@ -117,12 +122,12 @@ theorem Tight.carries_envelope [Finite C] {P : Mission V K ℝ} {δ : Option V �
     obtain ⟨rfl, rfl⟩ := hn
     exact ⟨a n, d n, ⟨hc n, hc' n, h1 n⟩, (h2 n).trans hlt, (h3 n).trans hlt,
       (h4 n).trans (WithTop.coe_le_coe.2 (by linarith))⟩
-  have hk : N.kept i e j e' := (hN.kept_iff i e j e' hij).2 fun η hη => by
+  have hke : N.kept i e j e' := hk i e j e' hij fun η hη => by
     obtain ⟨s, r, h1, _, _, h4⟩ := pick η hη
     refine ⟨s, r, h1, ne_top_of_le_ne_top WithTop.coe_ne_top h4, h4.trans ?_⟩
     rw [WithTop.coe_add]
     gcongr
-  refine ⟨e, e', ⟨?_, ?_⟩, ⟨?_, ?_⟩, hk, ?_⟩
+  refine ⟨e, e', ⟨?_, ?_⟩, ⟨?_, ?_⟩, hke, ?_⟩
   · refine le_of_forall_pos_le_add fun η hη => ?_
     obtain ⟨s, r, h1, h2, _, _⟩ := pick η hη
     linarith [h1.1.1, (abs_lt.1 h2).2]
@@ -138,6 +143,6 @@ theorem Tight.carries_envelope [Finite C] {P : Mission V K ℝ} {δ : Option V �
   · rw [hcost]
     refine le_of_forall_pos_le_add fun η hη => ?_
     obtain ⟨s, r, h1, _, _, h4⟩ := pick η hη
-    exact WithTop.coe_le_coe.1 ((hN.price_le i e j e' hij hk s r h1).trans h4)
+    exact WithTop.coe_le_coe.1 ((hp i e j e' hij hke s r h1).trans h4)
 
 end VRP

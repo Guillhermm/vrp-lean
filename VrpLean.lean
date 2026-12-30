@@ -10,6 +10,9 @@ import VrpLean.Validity
 import VrpLean.BoxCosts
 import VrpLean.Refinement
 import VrpLean.Hohmann
+import VrpLean.Lambert
+import VrpLean.BoxBound
 import VrpLean.Envelope
 import VrpLean.Limit
 import VrpLean.Convergence
+import VrpLean.Exact

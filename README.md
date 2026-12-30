@@ -18,10 +18,14 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `Validity` | So a lower bound for the relaxation is a lower bound for the problem, and if the relaxation has no solution neither has the problem | `VRP.Mission.bound_le`, `VRP.Mission.isEmpty_solution` |
 | `Refinement` | The optimum of the relaxation does not decrease with finer cells, if dropped pairs stay dropped and prices do not fall; any finer cells can be repaired to meet this | `VRP.Refines.bound_le`, `VRP.Cells.refines_refine` |
 | `Plans` | The solutions of the relaxation correspond to lists of stops with a cell for each arrival and departure, at equal cost | `VRP.CellPlan.relax`, `VRP.CellRelaxation.exists_plan` |
-| `Convergence` | As the cells shrink and the prices tighten, the optimum of the relaxation tends to that of the problem with a regularized cost, and never exceeds it | `VRP.tendsto_optimum`, `VRP.Tight.optimum_le` |
+| `Convergence` | As the cells shrink and the prices tighten, the optimum of the relaxation tends to that of the problem with a regularized cost, and never exceeds it | `VRP.tendsto_optimum`, `VRP.Cells.optimum_le` |
 | `Convergence` | If the regularized problem has no solution, and the threshold or every budget is finite, neither has the relaxation once the cells are small enough | `VRP.eventually_infeasible` |
+| `Exact` | The hypotheses of the convergence theorem can be met for any nonnegative cost | `VRP.exists_tight` |
+| `Exact` | The regularized optimum is at most the real one, and the bounds converge to the real one if the cost is lower semicontinuous | `VRP.Mission.optimum_envelope_le`, `VRP.tendsto_optimum_of_lowerSemicontinuous` |
 | `Hohmann` | Between circular orbits, given that an arc conserves energy and angular momentum, each squared burn is at least that of the Hohmann transfer, whatever the plane, shape and duration, and so is the total | `VRP.State.floor_inner`, `VRP.State.floor_outer`, `VRP.State.floor_total` |
 | `Hohmann` | If every transfer costs at least the burns of some arc, the Hohmann cost is a valid floor for the prices | `VRP.Mission.ArcCost.hohmann_le`, `VRP.Cells.raise` |
+| `Lambert` | The velocities of the Lancaster-Blanchard form of the Lambert problem are those of an arc, for every value of its unknown, so their burns respect the Hohmann floor | `VRP.Lambert.depart_onArc`, `VRP.Lambert.arrive_onArc`, `VRP.Lambert.floor` |
+| `BoxBound` | A few computed values, with bounds on their error and on how fast the cost changes, give a lower bound over a whole box; bounds on pieces give a bound on the box | `VRP.sampled_bound`, `VRP.cover_bound` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
 `M = n` is the classical form and `M = n + 1` gives `u i - u j + (n + 1) * x i j ≤ n` (`VRP.mtz_succ_iff`).
@@ -41,8 +45,9 @@ problem, which may be below the real one. The hypotheses on the cells are in `Ti
 
 - Costs in the classical models, and a limit on the number of vehicles there.
 - The running maximum of the bounds a solver reports.
-- The transfer cost as a function of departure and duration (the Lambert problem), and prices certified for it. That
-  this cost is the burns of a real arc is a hypothesis (`Mission.ArcCost`).
+- The time equation of the Lambert problem, which gives the unknown of `Lambert` from the duration, and prices
+  certified for the resulting cost. That this cost is the burns of a real arc is a hypothesis (`Mission.ArcCost`).
+- The derivatives that would give the rates of change `sampled_bound` asks for (`SlowOn`).
 
 ## Sources and related work
 
@@ -72,7 +77,7 @@ lake exe cache get Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.Order.BigOpe
   Mathlib.Data.Fintype.BigOperators Mathlib.Tactic.Linarith Mathlib.Tactic.Ring \
   Mathlib.Tactic.NormNum Mathlib.Data.Finset.Max Mathlib.Data.List.Nodup Mathlib.Tactic.FieldSimp \
   Mathlib.Data.Fintype.Option Mathlib.Data.Fintype.Card Mathlib.Data.Rat.Defs Mathlib.Data.Fintype.List \
-  Mathlib.Topology.Sequences Mathlib.Topology.Order.Real Mathlib.Topology.Instances.Real.Lemmas
+  Mathlib.Algebra.Order.Field.Basic Mathlib.Logic.Relation Mathlib.Topology.Sequences Mathlib.Topology.Order.Real Mathlib.Topology.Instances.Real.Lemmas
 lake build
 lake test
 ```

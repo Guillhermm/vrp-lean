@@ -212,6 +212,12 @@ example : State.OnArc (⟨0, 7 / 5, 0⟩ : State ℚ) (-1 / 50) (7 / 5) 1 ∧
 /-- info: 'VRP.CellRelaxation.exists_plan' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms CellRelaxation.exists_plan
 
+/-- Opposite positions at radii 1 and 49: with `x = 0` the Lambert form is the Hohmann transfer. -/
+example : Chord (1 : ℚ) 49 0 1 50 50 7 5 ∧
+    (Lambert.depart 1 5 0 ((1 - 49) / 50) (2 * 7 * 1 / 50) 0 1 : State ℚ) = ⟨0, 7 / 5, 0⟩ ∧
+    (Lambert.arrive 49 5 0 ((1 - 49) / 50) (2 * 7 * 1 / 50) 0 1 : State ℚ) = ⟨0, 1 / 35, 0⟩ := by
+  refine ⟨by constructor <;> norm_num, ?_, ?_⟩ <;> norm_num [Lambert.depart, Lambert.arrive]
+
 /-- One target, times from 0 to 2, transfers that last 1. -/
 noncomputable def jumpMission : Mission (Fin 1) (Fin 1) ℝ where
   admissible _ _ _ _ := True
@@ -262,5 +268,20 @@ example (i j : Option (Fin 1)) : jumpMission.envelope jumpCost i j 0 1 = 0 ∧ j
 
 /-- info: 'VRP.eventually_infeasible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms eventually_infeasible
+
+/-- info: 'VRP.Lambert.floor' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.floor
+
+/-- info: 'VRP.sampled_bound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms sampled_bound
+
+/-- info: 'VRP.Cells.optimum_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cells.optimum_le
+
+/-- info: 'VRP.exists_tight' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms exists_tight
+
+/-- info: 'VRP.tendsto_optimum_of_lowerSemicontinuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms tendsto_optimum_of_lowerSemicontinuous
 
 end VRP
