@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If you use these proofs, please cite this repository.
+type: software
+title: "vrp-lean: vehicle routing in Lean 4"
+abstract: >-
+  Machine-checked proofs in Lean 4 about vehicle routing: subtour elimination,
+  load and time-window models, and valid, convergent lower bounds for
+  interplanetary routing with Lambert transfer costs.
+authors:
+  - family-names: Zeni
+    given-names: Guilherme Almeida
+repository-code: "https://github.com/Guillhermm/vrp-lean"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - formal verification
+  - vehicle routing problem
+  - Lambert problem
