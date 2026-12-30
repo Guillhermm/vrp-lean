@@ -288,26 +288,22 @@ section Real
 
 open Real
 
+/-- Opposite positions at radii 1 and 49: chord, half perimeter, angle parameter and the square roots they need. -/
+theorem geometry : Lambert.chord 1 49 π = 50 ∧ Lambert.halfPerimeter 1 49 π = 50 ∧ Lambert.angleParameter 1 49 π = 0 ∧
+    √(49 : ℝ) = 7 ∧ √((50 : ℝ) / 2) = 5 ∧ √((2 : ℝ) / 50 ^ 3) = 1 / 250 := by
+  have hc : Lambert.chord 1 49 π = 50 := by
+    rw [Lambert.chord, cos_pi, show (1 : ℝ) ^ 2 + 49 ^ 2 - 2 * 1 * 49 * -1 = 50 ^ 2 by norm_num]
+    exact sqrt_sq (by norm_num)
+  refine ⟨hc, by rw [Lambert.halfPerimeter, hc]; norm_num, by simp [Lambert.angleParameter], ?_, ?_, ?_⟩
+  · rw [show (49 : ℝ) = 7 ^ 2 by norm_num]; exact sqrt_sq (by norm_num)
+  · rw [show (50 : ℝ) / 2 = 5 ^ 2 by norm_num]; exact sqrt_sq (by norm_num)
+  · rw [show (2 : ℝ) / 50 ^ 3 = (1 / 250) ^ 2 by norm_num]; exact sqrt_sq (by norm_num)
+
 /-- Opposite positions at radii 1 and 49, half a period of the ellipse between them: the root of the time equation is 0
 and the cost is that of the Hohmann transfer, so the floor is attained. -/
 example : Lambert.unknown 1 49 π (125 * π) = 0 ∧
     Lambert.transferCost 1 49 π (125 * π) = Lambert.hohmannCost 1 49 := by
-  have hc : Lambert.chord 1 49 π = 50 := by
-    rw [Lambert.chord, cos_pi, show (1 : ℝ) ^ 2 + 49 ^ 2 - 2 * 1 * 49 * -1 = 50 ^ 2 by norm_num]
-    exact sqrt_sq (by norm_num)
-  have hs : Lambert.halfPerimeter 1 49 π = 50 := by
-    rw [Lambert.halfPerimeter, hc]
-    norm_num
-  have hl : Lambert.angleParameter 1 49 π = 0 := by simp [Lambert.angleParameter]
-  have h7 : √(49 : ℝ) = 7 := by
-    rw [show (49 : ℝ) = 7 ^ 2 by norm_num]
-    exact sqrt_sq (by norm_num)
-  have h5 : √((50 : ℝ) / 2) = 5 := by
-    rw [show (50 : ℝ) / 2 = 5 ^ 2 by norm_num]
-    exact sqrt_sq (by norm_num)
-  have h250 : √((2 : ℝ) / 50 ^ 3) = 1 / 250 := by
-    rw [show (2 : ℝ) / 50 ^ 3 = (1 / 250) ^ 2 by norm_num]
-    exact sqrt_sq (by norm_num)
+  obtain ⟨hc, hs, hl, h7, h5, h250⟩ := geometry
   have h75 : √((2 : ℝ) * 1 * 49 / (1 + 49)) = 7 / 5 := by
     rw [show (2 : ℝ) * 1 * 49 / (1 + 49) = (7 / 5) ^ 2 by norm_num]
     exact sqrt_sq (by norm_num)
@@ -353,13 +349,47 @@ noncomputable example : Cells Unit (jumpMission.withCost twoBodies.costOffPi ⊤
     (fun i _ j _ => Lambert.hohmannCost (twoBodies.radius i) (twoBodies.radius j)) (fun _ _ _ _ h => h)
     (fun _ _ _ _ _ => .floor le_rfl) fun _ _ _ _ h h' => absurd h h'
 
-/-- A number above the floor, 1 against 18/35, certified over departures and durations by splitting: one half has an
-enclosure above it, the other is outside the set. -/
-example (Ω : Set (ℝ × ℝ)) (hΩ : ∀ p ∈ Ω, p.1 ≤ 1)
-    (h : ∀ p : ℝ × ℝ, p.1 ≤ 1 → 1 ≤ twoBodies.value none (some 0) p) : twoBodies.Certified none (some 0) Ω 1 :=
-  .split 1 (fun _ => {p | p.1 ≤ 1}) (fun _ => 1) (fun p hp => ⟨0, hΩ p hp⟩)
-    (fun _ => .enclosure ((fun p : ℝ × ℝ => (twoBodies.angle none (some 0) p.1 p.2, p.2)) '' {p | p.1 ≤ 1})
-      (fun p hp => ⟨p, hp, rfl⟩) fun a ⟨p, hp, e⟩ => by rw [← e]; exact h p hp) fun _ => le_rfl
+/-- Departures for which the two bodies are at opposite positions. -/
+theorem opposite (d : ℝ) : twoBodies.angle none (some 0) ((d / 343 - π) * (343 / 342)) d = π := by
+  have e : twoBodies.lifted none (some 0) ((d / 343 - π) * (343 / 342)) d - 2 * π * (0 : ℤ) = π := by
+    simp only [Bodies.lifted, twoBodies, reduceCtorEq, ite_true, ite_false]
+    push_cast; ring
+  have := twoBodies.angle_eq_of_mem (i := none) (j := some 0) (k := 0) (t := (d / 343 - π) * (343 / 342)) (d := d)
+    (by rw [e]; exact ⟨pi_pos.le, by linarith [pi_pos]⟩)
+  rw [this, e]
+
+/-- The parabolic transfer between opposite positions costs more than the Hohmann one: at least 3/5, against 18/35. -/
+theorem parabola : 3 / 5 ≤ Lambert.transferCost 1 49 π (500 / 3) := by
+  obtain ⟨hc, hs, hl, h7, h5, h250⟩ := geometry
+  have hu : Lambert.unknown 1 49 π (500 / 3) = 1 := by
+    have h := Lambert.unknown_spec (r₁ := 1) (r₂ := 49) (d := 500 / 3) one_pos (by norm_num) (by norm_num) π
+      (by norm_num)
+    rw [hl, hs, h250] at h
+    have e : Tof.TF (Lambert.unknown 1 49 π (500 / 3)) 0 = Tof.TF 1 0 := by
+      rw [h.2]; simp [Tof.TF]; norm_num
+    exact (Tof.strictAntiOn_TF (l := 0) (by norm_num) one_pos).injOn h.1 (by norm_num) e
+  have hy : Tof.Y 1 0 = 1 := by simp [Tof.Y]
+  have e1 : (Lambert.departure 1 49 π (500 / 3)).burnSq (1 / √1) = 1 / 5 := by
+    simp only [Lambert.departure, hu, hl, hc, hs, h5, hy, one_mul, h7, sin_pi_div_two, sqrt_one, Lambert.depart,
+      State.burnSq]
+    norm_num
+  have e2 : (Lambert.arrival 1 49 π (500 / 3)).burnSq (1 / √49) = 13 / 245 := by
+    simp only [Lambert.arrival, hu, hl, hc, hs, h5, hy, one_mul, h7, sin_pi_div_two, Lambert.arrive, State.burnSq]
+    norm_num
+  rw [Lambert.transferCost, e1, e2]
+  have a1 : (2 / 5 : ℝ) ≤ √(1 / 5) := le_sqrt_of_sq_le (by norm_num)
+  have a2 : (1 / 5 : ℝ) ≤ √(13 / 245) := le_sqrt_of_sq_le (by norm_num)
+  linarith
+
+/-- A number above the floor, 3/5 against 18/35, from an enclosure on the opposite positions with a parabolic arc. -/
+example : twoBodies.Certified none (some 0)
+    {p | twoBodies.angle none (some 0) p.1 p.2 = π ∧ p.2 = 500 / 3} (3 / 5) :=
+  .enclosure {(π, 500 / 3)} (fun p hp => Prod.ext hp.1 hp.2) fun a ha => by
+    rw [Set.mem_singleton_iff.1 ha]
+    simpa [twoBodies] using parabola
+
+/-- That set is not empty. -/
+example : ∃ p : ℝ × ℝ, twoBodies.angle none (some 0) p.1 p.2 = π ∧ p.2 = 500 / 3 := ⟨(_, _), opposite _, rfl⟩
 
 /-- An empty box has every bound. -/
 example : twoBodies.Certified none (some 0) ∅ 1000 :=
@@ -417,5 +447,11 @@ end Real
 
 /-- info: 'VRP.Bodies.cells' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Bodies.cells
+
+/-- info: 'VRP.Bodies.certified_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Bodies.certified_iff
+
+/-- info: 'VRP.Bodies.validity' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Bodies.validity
 
 end VRP

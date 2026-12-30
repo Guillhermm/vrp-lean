@@ -17,6 +17,7 @@ import VrpLean.Orbital
 import VrpLean.RootRate
 import VrpLean.CostRate
 import VrpLean.Certificate
+import VrpLean.OrbitalValidity
 import VrpLean.BoxBound
 import VrpLean.Envelope
 import VrpLean.Limit

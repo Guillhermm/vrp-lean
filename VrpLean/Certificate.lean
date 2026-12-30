@@ -84,7 +84,8 @@ theorem exists_rates {i j : Option V} (hij : i ≠ j) {k : ℤ} {t₀ t₁ d₀ 
   rw [← e]
   ring
 
-/-- The steps that produce a lower bound of the cost over a set of pairs (departure, duration). -/
+/-- The steps that produce a lower bound of the cost over a set of pairs (departure, duration). The predicate says that
+each step is sound, not that a computation ran: it holds exactly for the lower bounds (`certified_iff`). -/
 inductive Certified (i j : Option V) : Set (ℝ × ℝ) → ℝ → Prop
   /-- The Hohmann floor. -/
   | floor {Ω : Set (ℝ × ℝ)} {L : ℝ} (hL : L ≤ Lambert.hohmannCost (B.radius i) (B.radius j)) : Certified i j Ω L

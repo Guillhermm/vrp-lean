@@ -66,8 +66,13 @@ O teste: raios 1 e 49, posições opostas, duração 125π, que é meio período
 Para a cota por amostras valer, é preciso saber quão rápido o custo varia. Isso pede derivar a incógnita, que só é conhecida como solução de uma equação. A comparação do passo 12, feita com mais cuidado, mostra que o tempo de voo desce com inclinação sempre negativa, inclusive no caso parabólico, em que a fórmula geral divide zero por zero. Daí sai a derivada da incógnita e, por regra da cadeia, a do custo. A raiz quadrada de cada queima não dá problema porque o piso de Hohmann a mantém longe de zero.
 
 ### Passo 15. O certificado de cada caixa
-O programa do artigo calcula a cota de uma caixa com quatro tipos de passo: o piso de Hohmann, uma avaliação direta, o valor médio a partir de um ponto e a divisão em pedaços. Em Lean, um certificado é uma sequência desses passos, em qualquer ordem. O teorema diz que todo número obtido assim é uma cota de verdade, e que preços desse tipo servem para a relaxação. A prova da validade da missão, feita no passo 6, passa a valer para o custo da mecânica orbital.
+O programa do artigo calcula a cota de uma caixa com cinco tipos de passo: o piso de Hohmann, uma avaliação direta, o valor médio a partir de um ponto (em ângulos ou em datas) e a divisão em pedaços. Em Lean, um certificado é uma sequência desses passos, em qualquer ordem. O teorema diz que todo número obtido assim é uma cota de verdade, e que preços desse tipo servem para a relaxação. A prova da validade da missão, feita no passo 6, passa a valer para o custo da mecânica orbital.
 
 Duas coisas ficam como hipótese declarada: que as contas do programa estão certas (elas usam uma biblioteca de aritmética com intervalos) e que a fórmula dá a duração do arco físico, fato que o artigo cita.
 
 Um tropeço: a primeira prova desse teorema estourou o tempo do Lean, porque ele tentava abrir a fórmula do custo inteira para comparar duas expressões iguais. Dizer explicitamente quais eram resolveu.
+
+A revisão assinou os enunciados e pegou um teste que não testava nada: ele supunha que o custo era pelo menos 1 em um conjunto que contém a transferência de Hohmann, de custo 18/35. Com uma hipótese falsa, qualquer conclusão passa. O teste novo usa a transferência parabólica entre posições opostas, que custa pelo menos 3/5, e mostra que o conjunto não é vazio.
+
+### Passo 16. De ponta a ponta
+Um único teorema junta tudo: com preços certificados, uma cota da relaxação é uma cota do problema com o custo orbital, e se a relaxação não tem solução, o problema também não tem. O que vem de fora aparece nas hipóteses: os certificados, calculados com aritmética de intervalos, e a cota que o solver informa para a relaxação.

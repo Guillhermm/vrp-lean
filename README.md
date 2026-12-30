@@ -31,6 +31,7 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `RootRate` | The derivative of the time of flight in the unknown is strictly negative, at the parabola too, so the root is differentiable in the angle and the duration | `VRP.Tof.TFx_neg`, `VRP.Tof.hasDerivAt_root` |
 | `CostRate` | Closed formulas for how fast the cost changes with the angle and the duration, and the box bounds they give; two evaluations enclose the unknown over a box | `VRP.Lambert.hasDerivAt_transferCost`, `VRP.Lambert.le_transferCost`, `VRP.Lambert.unknown_mem` |
 | `Certificate` | Every number produced by the steps of the certified procedure (floor, enclosure, mean value, splitting) is a lower bound of the cost over its box, and prices obtained this way give valid cells | `VRP.Bodies.Certified.le`, `VRP.Bodies.cells` |
+| `OrbitalValidity` | End to end: with certified prices, a bound for the relaxation is a bound for the problem with the orbital cost, and an infeasible relaxation means an infeasible problem | `VRP.Bodies.validity`, `VRP.Bodies.certified_iff` |
 | `BoxBound` | A few computed values, with bounds on their error and on how fast the cost changes, give a lower bound over a whole box; bounds on pieces give a bound on the box | `VRP.sampled_bound`, `VRP.cover_bound` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
@@ -50,12 +51,16 @@ problem, which may be below the real one. The hypotheses on the cells are in `Ti
 ## Not here yet
 
 - Costs in the classical models, and a limit on the number of vehicles there.
-- The running maximum of the bounds a solver reports.
+- The solver: that its number is a lower bound of the relaxation is a hypothesis of `Bodies.validity`. The running maximum
+  of the bounds it reports, the reductions and the clipping of the paper are not here.
 - That the time of flight of `TimeOfFlight` is the duration of the actual arc, which the paper cites from the
   literature. So `transferCost` is the cost given by the formula.
 - The numbers themselves. The steps of `Certificate` take the enclosures of the cost and of its two rates as hypotheses;
   the program computes them with ball arithmetic (Arb), which is trusted, not verified here. The series form it uses
-  near the parabola is not here either.
+  near the parabola is not here either. `Lambert.unknown_mem` encloses the root, but `Certificate` does not use it: the
+  enclosures are assumed whole.
+- Units. The gravitational parameter is 1 here; the program normalizes each pair of bodies and reports km/s and days.
+  `Lambert.transferCost_scale` gives the change of units and is not connected to `Certificate`.
 
 ## Sources and related work
 
