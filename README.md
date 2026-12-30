@@ -31,7 +31,8 @@ something proved from orbital mechanics. `Cells.ofBoxes` states them over boxes 
 ## Not here yet
 
 - Costs in the classical models, and a limit on the number of vehicles there.
-- That the bounds converge as the cells shrink.
+- That the optimum of the relaxation converges as the cells shrink. Its limit is the optimum of a regularized problem,
+  which may be below the real one.
 - The running maximum of the bounds a solver reports.
 - The transfer cost of orbital mechanics, and prices certified for it.
 
@@ -69,6 +70,9 @@ lake test
 
 Naming the modules downloads a small part of Mathlib instead of all of it. `lake test` runs small instances against the
 definitions and fails if a theorem uses an axiom outside `propext`, `Classical.choice` and `Quot.sound`.
+
+`docs/pt-BR/index.html` explains the project from zero, in Portuguese. `python3 scripts/check_docs.py` checks that the
+Lean code it quotes is still the code in the files.
 
 Lean checks the proofs. Whether the definitions in `VrpLean/` say what they should is
 for a reader to judge.

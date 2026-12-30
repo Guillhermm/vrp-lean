@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>vrp-lean: provas de roteamento conferidas por compilador</title>
+<style>
+:root{--bg:#fbfaf7;--card:#fff;--ink:#1d2327;--soft:#55606a;--line:#d9d6cd;--code:#f2f0ea;--a:#0b6e78;--b:#a84f00;--bad:#b3203a;--ok:#1f6f3d;--node:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#14181b;--card:#1b2024;--ink:#e6e8e8;--soft:#a5afb6;--line:#343c42;--code:#20272c;--a:#5cc6d0;--b:#f0a35c;--bad:#ff8095;--ok:#7fd39b;--node:#14181b}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.0625rem/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,header,footer{max-width:48rem;margin:0 auto;padding:0 1.125rem}
+header{padding-top:2.5rem}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .75rem;text-wrap:balance}
+h2{font-size:1.55rem;line-height:1.25;margin:3.5rem 0 1rem;padding-top:1.25rem;border-top:1px solid var(--line)}
+h3{font-size:1.25rem;line-height:1.3;margin:2.75rem 0 .75rem}
+h4{font-size:1.0625rem;margin:1.75rem 0 .4rem}
+h2,h3{scroll-margin-top:3.5rem}
+p{margin:.75rem 0}
+a{color:var(--a)}
+:focus-visible{outline:2px solid var(--b);outline-offset:2px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.9em;background:var(--code);padding:.08em .3em;border-radius:.25rem;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--line);border-radius:.5rem;padding:.9rem 1rem;overflow-x:auto;font-size:.875rem;line-height:1.55;margin:.75rem 0}
+pre code{background:none;padding:0;font-size:1em;overflow-wrap:normal}
+.src{font-size:.875rem;color:var(--soft);margin:1rem 0 -.4rem}
+.math{overflow-x:auto;padding:.75rem 1rem;margin:.75rem 0;border-left:.2rem solid var(--a);background:var(--card);font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:1.125rem}
+.math p{margin:.3rem 0}
+.nw{white-space:nowrap}
+figure{margin:1.25rem 0;background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem}
+figcaption{font-size:.9375rem;line-height:1.5;color:var(--soft);margin-top:.5rem}
+svg{display:block;width:100%;height:auto;max-width:26rem;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+.grid>div>p{font-size:.9375rem;line-height:1.45;margin:.35rem 0;text-align:center}
+.node{fill:var(--node);stroke:var(--ink);stroke-width:2}
+.dep{fill:var(--ink);stroke:var(--ink)}
+svg text{font:600 .9375rem system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+svg text.sub{font-weight:500;font-size:.8125rem;fill:var(--soft)}
+.arc{fill:none;stroke-width:2.5}.dash{stroke-dasharray:5 4;stroke-width:1.75}
+.a{stroke:var(--a)}.b{stroke:var(--b)}.bad{stroke:var(--bad)}
+.ha{fill:var(--a)}.hb{fill:var(--b)}.hbad{fill:var(--bad)}
+.off{opacity:.35}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:.9375rem;line-height:1.45;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:.5rem .6rem;text-align:left;vertical-align:top}
+th{font-weight:650}
+table.mx{width:auto;margin:.75rem auto}
+table.mx th,table.mx td{text-align:center;border:1px solid var(--line);min-width:2.25rem;font-variant-numeric:tabular-nums}
+.one{font-weight:700;color:var(--a)}
+ul.read{list-style:none;padding:0;margin:.75rem 0}
+ul.read li{padding:.5rem 0;border-bottom:1px solid var(--line)}
+ul.read li>code:first-child{margin-right:.2rem}
+details{border:1px solid var(--line);border-radius:.5rem;margin:1rem 0;background:var(--card);padding:0 1rem}
+summary{cursor:pointer;padding:.75rem 0;font-weight:650}
+details[open]{padding-bottom:.75rem}
+ol.steps>li{margin:1rem 0}
+ol.steps p{margin:.3rem 0}
+.why{color:var(--soft)}
+.note p{margin:.5rem 0}
+.band{fill:var(--code);stroke:var(--line)}.win{fill:var(--a);opacity:.28}.rail{stroke:var(--line);stroke-width:1}
+.pt{stroke:var(--card);stroke-width:1.5}
+ul.read ul{margin:.4rem 0;padding-left:1.2rem}ul.read ul li{border:0;padding:.2rem 0}
+.tag{display:inline-block;font-size:.8125rem;font-weight:650;border:1px solid currentColor;border-radius:1rem;padding:.02rem .55rem;white-space:nowrap}
+.done{color:var(--ok)}.plan{color:var(--b)}
+.note{border-left:.2rem solid var(--b);padding:.1rem 0 .1rem 1rem;margin:1.25rem 0}
+nav ol{padding-left:1.4rem;margin:.5rem 0}
+nav li{margin:.2rem 0}
+.presets{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1rem}
+button{font:inherit;font-size:.9375rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:.4rem;padding:.45rem .75rem;cursor:pointer}
+button:hover{border-color:var(--a)}
+.lab{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem;align-items:start}
+#mx button{border-color:var(--soft);width:2.75rem;height:2.75rem;padding:0;font-variant-numeric:tabular-nums}
+#mx td{padding:.15rem;vertical-align:middle}
+#mx caption{margin:0 0 .4rem}
+#mx button[aria-pressed=true]{background:var(--a);color:var(--bg);font-weight:700;border-color:var(--a)}
+#out{list-style:none;padding:0;margin:1rem 0 0;font-size:.9375rem;min-height:12rem}
+#out li{padding:.4rem 0;border-top:1px solid var(--line)}
+#out .good::before{content:"Vale. ";color:var(--ok);font-weight:650}
+#out .fail::before{content:"Falha. ";color:var(--bad);font-weight:650}
+dl.gl dt{font-weight:650;margin-top:1rem}
+dl.gl dd{margin:.15rem 0 0}
+.where{position:fixed;inset:0 0 auto 0;z-index:1;padding:.55rem 1.125rem;background:var(--card);border-bottom:1px solid var(--line);color:var(--ink);font-size:.875rem;font-weight:650;line-height:1.4;text-align:center;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.where::before{content:"\2191\00a0\00a0";color:var(--a)}
+.where[hidden]{display:none}
+.where:focus-visible{outline-offset:-2px}
+pre{background:linear-gradient(90deg,var(--code) 40%,transparent) 0 0/3rem 100% no-repeat local,linear-gradient(270deg,var(--code) 40%,transparent) 100% 0/3rem 100% no-repeat local,linear-gradient(90deg,rgba(128,128,128,.4),transparent) 0 0/1rem 100% no-repeat scroll,linear-gradient(270deg,rgba(128,128,128,.4),transparent) 100% 0/1rem 100% no-repeat scroll,var(--code)}
+@media (min-width:68rem){section>pre,section>details:has(pre){width:64rem;margin-inline:calc(50% - 32rem)}section>details:has(pre)>:not(pre){max-width:46rem}}
+@media (max-width:36rem){pre{font-size:.8125rem;padding:.75rem}
+table.status thead{display:none}
+table.status tr{display:grid;grid-template-columns:1fr auto;column-gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+table.status td{border:0;padding:.1rem 0}
+table.status td:nth-child(3){grid-column:1/-1}}
+footer{padding-top:2rem;padding-bottom:3rem;color:var(--soft);font-size:.9375rem}
+</style>
+</head>
+<body>
+<header>
+<h1>Provas de roteamento de veículos, conferidas por um compilador</h1>
+<p>O que o projeto <code>vrp-lean</code> faz, passo a passo, com um exemplo de quatro clientes nos passos clássicos e um de uma nave nos interplanetários. O texto corrido basta para entender o caminho. As demonstrações completas ficam em blocos que abrem sob demanda.</p>
+<nav id="sumario" aria-label="Seções">
+<ol>
+<li><a href="#o-que">O que o projeto faz</a></li>
+<li><a href="#lean">O que é Lean, para quem programa</a></li>
+<li><a href="#exemplo">O exemplo de quatro clientes</a></li>
+<li><a href="#provas">O caminho das provas</a>
+<ol type="a">
+<li><a href="#basic">Rotas viáveis</a></li>
+<li><a href="#mtz">Subciclos e as restrições de Miller, Tucker e Zemlin (MTZ)</a></li>
+<li><a href="#decode">Dos arcos de volta às rotas</a></li>
+<li><a href="#model">O modelo completo, com cargas</a></li>
+<li><a href="#time">Janelas de tempo</a></li>
+<li><a href="#cells">A rede de células e a forma das soluções</a></li>
+<li><a href="#valid">O limite inferior é válido</a></li>
+<li><a href="#refine">O ótimo da relaxação não diminui com células menores</a></li>
+</ol></li>
+<li><a href="#mapa">O que está provado e o que vem depois</a></li>
+<li><a href="#conferir">Como conferir</a></li>
+<li><a href="#evolucao">Como o projeto evoluiu</a></li>
+<li><a href="#glossario">Glossário</a></li>
+</ol>
+</nav>
+</header>
+<main>
+
+<section aria-labelledby="o-que">
+<h2 id="o-que">1. O que o projeto faz</h2>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Duas rotas: depósito, 0, 1, depósito; e depósito, 2, 3, depósito"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M165.2,197.8 Q185,132.5 201.6,77.8"/><path class="hb" d="M204.5,68.2 L206.4,79.2 L196.8,76.3Z"/><path class="arc b dash" d="M259.3,158.9 Q217.5,182.5 185.2,200.7"/><path class="hb" d="M176.5,205.7 L182.8,196.4 L187.7,205.1Z"/><path class="arc b" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hb" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg></div>
+<div><p>Como listas: <code>[[0, 1], [2, 3]]</code></p>
+<table class="mx"><thead><tr><td></td><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th></tr></thead><tbody><tr><th scope="row">0</th><td>0</td><td class="one">1</td><td>0</td><td>0</td></tr><tr><th scope="row">1</th><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">2</th><td>0</td><td>0</td><td>0</td><td class="one">1</td></tr><tr><th scope="row">3</th><td>0</td><td>0</td><td>0</td><td>0</td></tr></tbody></table>
+<p>Como variáveis de arco: linha <i>i</i>, coluna <i>j</i></p></div>
+</div>
+<figcaption>A mesma solução escrita de dois jeitos. O quadrado D é o depósito. As linhas tracejadas são as ligações com ele.</figcaption>
+</figure>
+<p>No problema de roteamento de veículos (VRP, <i lang="en">Vehicle Routing Problem</i>), quem pensa na operação vê rotas: listas de clientes em ordem. Quem escreve um modelo inteiro vê variáveis 0 ou 1 e desigualdades. O projeto prova que, com demandas positivas, as duas visões descrevem as mesmas soluções, e um compilador confere cada passo da prova.</p>
+<p>Os primeiros resultados são clássicos: as restrições centrais são de Miller, Tucker e Zemlin, de 1960. Vale a pena conferi-los por máquina porque eles vão sustentar artigos, a começar por um sobre roteamento de naves entre planetas, em que o custo de cada viagem muda com a data. Quando a base está verificada, só a parte que vem depois precisa de exame.</p>
+<p>Nem a verificação em Lean dessa base é inédita. Dois outros repositórios já provam partes dela: <a href="https://github.com/google-deepmind/formal-papers">formal-papers</a> prova que as restrições MTZ descrevem percursos únicos, o caso de um só veículo, e <a href="https://github.com/bernalde/sequence-routing-formulations">sequence-routing-formulations</a> prova que uma rota tem horário válido exatamente quando o horário mais cedo serve.</p>
+<p>Os últimos passos já são do artigo sobre naves: o projeto prova que um limite inferior calculado com o tempo dividido em intervalos vale para o problema original, supondo que os preços e os descartes usados no cálculo estejam corretos.</p>
+</section>
+
+<section aria-labelledby="lean">
+<h2 id="lean">2. O que é Lean, para quem programa</h2>
+<p>Lean 4 é uma linguagem de programação funcional com tipos muito expressivos. Ela também é um assistente de provas: um programa em que se escrevem demonstrações e que verifica se elas estão corretas. A ideia que junta as duas coisas cabe em três frases.</p>
+<ul>
+<li>Um enunciado é um tipo.</li>
+<li>Uma prova é um programa que tem esse tipo.</li>
+<li>O compilador é o árbitro: se o programa tem o tipo declarado, sem buracos marcados com <code>sorry</code>, o enunciado está provado a partir dos axiomas do Lean. A <a href="#conferir">seção 6</a> explica <code>sorry</code> e axiomas.</li>
+</ul>
+<p>Este trecho do arquivo de testes afirma e prova que <code>[[0, 1], [2, 3]]</code> é uma solução viável do exemplo. O nome <code>four</code> é a instância de quatro clientes com demanda 1 e veículos de capacidade 2, definida na <a href="#exemplo">seção 3</a>, e <code>Feasible</code> é a viabilidade, definida na <a href="#basic">seção 4a</a>.</p>
+<pre tabindex="0"><code>example : four.Feasible [[0, 1], [2, 3]] :=
+  ⟨by decide, by decide, by decide, by simp [four]⟩</code></pre>
+<ul class="read">
+<li><code>example</code> declara algo sem nome, só para ser conferido. Com <code>theorem</code> no lugar, o resultado ganha nome e pode ser usado depois.</li>
+<li><code>four.Feasible [[0, 1], [2, 3]]</code> vem depois dos dois-pontos, onde ficaria o tipo de uma variável. É o enunciado.</li>
+<li><code>:=</code> separa o tipo do valor. O valor é a prova.</li>
+<li><code>⟨by decide, by decide, by decide, by simp [four]⟩</code> monta um registro de quatro campos, um para cada condição de viabilidade. <code>by</code> abre o modo de táticas, comandos que constroem a prova. <code>decide</code> testa uma condição finita calculando a resposta. <code>simp</code> simplifica até sobrar algo verdadeiro.</li>
+</ul>
+<p>Uma implicação segue a mesma lógica: provar “se A, então B” é escrever uma função que recebe uma prova de A e devolve uma prova de B. Um teorema com hipóteses é uma função com parâmetros. Usar o teorema é chamar a função, e quem chama precisa entregar as provas das hipóteses.</p>
+<p>Em linguagens comuns, uma função que entra em laço infinito pode declarar qualquer tipo de retorno: como nunca retorna, a promessa nunca é cobrada. Se isso valesse para provas, um laço infinito poderia prometer uma prova de 1 = 2, e o compilador aceitaria. Por isso o Lean exige que toda recursão usada em uma prova termine.</p>
+<h4>O que o compilador garante, e o que não garante</h4>
+<p>Garante que a conclusão decorre das definições, das hipóteses escritas e dos axiomas do Lean, desde que não haja <code>sorry</code>. A parte que decide isso é pequena e se chama núcleo (<i lang="en">kernel</i>). As táticas podem errar à vontade, porque o que elas produzem passa pelo núcleo.</p>
+<p>Não garante que a definição diz o que se queria dizer. Se a definição de “viável” esquecesse a capacidade, os teoremas continuariam provados, só que sobre outro problema. Por isso as definições e os enunciados pedem leitura humana, e o arquivo de testes os experimenta em casos pequenos. Ler as provas é opcional; ler as definições não é.</p>
+<details>
+<summary>Símbolos que aparecem nos trechos de Lean</summary>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Símbolo</th><th scope="col">Leitura</th></tr></thead>
+<tbody>
+<tr><td><code>∀ i, …</code></td><td>para todo <i>i</i></td></tr>
+<tr><td><code>∃ u, …</code></td><td>existe <i>u</i> tal que</td></tr>
+<tr><td><code>A → B</code></td><td>se A, então B; também o tipo das funções de A em B</td></tr>
+<tr><td><code>A ↔ B</code></td><td>A vale exatamente quando B vale</td></tr>
+<tr><td><code>∧</code>, <code>∨</code>, <code>¬</code></td><td>e, ou, não</td></tr>
+<tr><td><code>f a b</code></td><td>chamada de função, <code>f(a, b)</code>. Assim, <code>x i j</code> é <i>x</i><sub><i>ij</i></sub></td></tr>
+<tr><td><code>Prop</code></td><td>o tipo dos enunciados</td></tr>
+<tr><td><code>(h : A)</code></td><td>parâmetro <code>h</code> de tipo A; se A é um enunciado, <code>h</code> é uma hipótese</td></tr>
+<tr><td><code>{x : A}</code></td><td>parâmetro que o compilador deduz sozinho</td></tr>
+<tr><td><code>[Fintype V]</code></td><td>exigência sobre um tipo, parecida com a de uma interface; aqui, “V é finito”</td></tr>
+</tbody></table></div>
+</details>
+</section>
+
+<section aria-labelledby="exemplo">
+<h2 id="exemplo">3. O exemplo de quatro clientes</h2>
+<p>São quatro clientes, cada um com demanda 1, e veículos de capacidade 2. É o mesmo exemplo dos testes do projeto:</p>
+<pre tabindex="0"><code>def four : Instance (Fin 4) ℚ := ⟨fun _ =&gt; 1, 2⟩</code></pre>
+<ul class="read">
+<li><code>Instance (Fin 4) ℚ</code> é o tipo dos dados de um problema, um registro com demandas e capacidade. Os clientes são <code>Fin 4</code> e os números são <code>ℚ</code>, os racionais, com contas exatas.</li>
+<li><code>⟨fun _ =&gt; 1, 2⟩</code> preenche os dois campos, na ordem. O primeiro é a demanda: uma função que ignora o cliente e devolve 1. O segundo é a capacidade, 2.</li>
+</ul>
+<p class="note">Os clientes se chamam 0, 1, 2 e 3, porque <code>Fin 4</code> é o tipo dos números de 0 a 3. O 0 é um cliente comum. O depósito fica fora da numeração, ao contrário do costume em roteamento.</p>
+<p>Na visão de listas, a solução é <code>[[0, 1], [2, 3]]</code>: um veículo faz depósito, 0, 1, depósito; outro faz depósito, 2, 3, depósito. O depósito não aparece na lista porque está sempre nas duas pontas.</p>
+<p>Na visão de arcos, <i>x</i><sub><i>ij</i></sub> = 1 quando algum veículo vai de <i>i</i> direto para <i>j</i>. Aqui só <i>x</i><sub>01</sub> e <i>x</i><sub>23</sub> valem 1.</p>
+<p>Toda lista de rotas dá uma matriz. A volta é que tem armadilhas: nem toda matriz de zeros e uns vem de rotas. O quadro abaixo deixa experimentar. Clique em uma posição para ligar ou desligar o arco.</p>
+<figure>
+<div class="presets" id="presets" role="group" aria-label="Exemplos prontos"></div>
+<div class="lab">
+<div id="draw"><svg viewBox="0 0 320 245" role="img" aria-label="Duas rotas: depósito, 0, 1, depósito; e depósito, 2, 3, depósito"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M165.2,197.8 Q185,132.5 201.6,77.8"/><path class="hb" d="M204.5,68.2 L206.4,79.2 L196.8,76.3Z"/><path class="arc b dash" d="M259.3,158.9 Q217.5,182.5 185.2,200.7"/><path class="hb" d="M176.5,205.7 L182.8,196.4 L187.7,205.1Z"/><path class="arc b" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hb" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg></div>
+<table class="mx" id="mx"><caption class="src">Linha <i>i</i>, coluna <i>j</i>: arco de <i>i</i> para <i>j</i></caption><tbody></tbody></table>
+</div>
+<ul id="out" aria-live="polite"><li>O quadro interativo precisa de JavaScript. As figuras da seção 4 mostram os mesmos casos.</li></ul>
+<figcaption>Demanda 1 por cliente, capacidade 2. O quadro é uma ilustração escrita em JavaScript e não faz parte das provas. Vale começar por “Subciclo”: todos os clientes têm entrada e saída corretas, e mesmo assim não existem rotas.</figcaption>
+</figure>
+</section>
+
+<section aria-labelledby="provas">
+<h2 id="provas">4. O caminho das provas</h2>
+<p>São oito passos. O primeiro só define; os outros sete contêm teoremas, todos <span class="tag done">provados</span>. De 4a a 4e, o assunto são modelos clássicos de roteamento. De 4f a 4h, o problema interplanetário, com hipóteses que são ditas em cada passo.</p>
+
+<h3 id="basic">4a. Rotas viáveis <span class="src">(Basic.lean)</span></h3>
+<p>O problema: antes de provar algo sobre “soluções viáveis”, é preciso fixar o que isso quer dizer. Os quatro casos abaixo estão nos testes.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Duas rotas: depósito, 0, 1, depósito; e depósito, 2, 3, depósito"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M165.2,197.8 Q185,132.5 201.6,77.8"/><path class="hb" d="M204.5,68.2 L206.4,79.2 L196.8,76.3Z"/><path class="arc b dash" d="M259.3,158.9 Q217.5,182.5 185.2,200.7"/><path class="hb" d="M176.5,205.7 L182.8,196.4 L187.7,205.1Z"/><path class="arc b" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hb" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg><p><code>[[0, 1], [2, 3]]</code><br>viável</p></div>
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Uma rota com 0, 1 e 2, acima da capacidade, e outra com 3"><path class="arc bad dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="hbad" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc bad dash" d="M204.8,67.2 Q185,132.5 168.4,187.2"/><path class="hbad" d="M165.5,196.8 L163.6,185.8 L173.2,188.7Z"/><path class="arc bad" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="hbad" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc bad" d="M127.1,44.5 Q160,34 182.4,41.2"/><path class="hbad" d="M191.9,44.2 L180.9,45.9 L183.9,36.4Z"/><path class="arc b dash" d="M174.2,203.9 Q212.6,173.8 247.9,160.3"/><path class="hb" d="M257.2,156.8 L249.7,165 L246.1,155.7Z"/><path class="arc b dash" d="M260.8,161.1 Q222.4,191.2 187.1,204.7"/><path class="hb" d="M177.8,208.2 L185.3,200 L188.9,209.3Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg><p><code>[[0, 1, 2], [3]]</code><br>carga 3 em um veículo de capacidade 2</p></div>
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Rotas 0, 1 e 2; o cliente 3 fica sem visita"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M163.2,197.3 Q175.4,129.6 198.4,76.6"/><path class="hb" d="M202.4,67.4 L203,78.6 L193.9,74.6Z"/><path class="arc b dash" d="M206.8,67.7 Q194.6,135.4 171.6,188.4"/><path class="hb" d="M167.6,197.6 L167,186.4 L176.1,190.4Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node bad" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg><p><code>[[0, 1], [2]]</code><br>falta o cliente 3</p></div>
+<div><svg viewBox="0 0 320 245" role="img" aria-label="O cliente 1 aparece em duas rotas"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M117.2,66.5 Q144.6,129.6 154.8,186.5"/><path class="ha" d="M156.6,196.3 L149.9,187.4 L159.8,185.6Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M152.8,198.5 Q125.4,135.4 115.2,78.5"/><path class="hb" d="M113.4,68.7 L120.1,77.6 L110.2,79.4Z"/><path class="arc b dash" d="M204.8,67.2 Q185,132.5 168.4,187.2"/><path class="hb" d="M165.5,196.8 L163.6,185.8 L173.2,188.7Z"/><path class="arc b" d="M127.1,44.5 Q160,34 182.4,41.2"/><path class="hb" d="M191.9,44.2 L180.9,45.9 L183.9,36.4Z"/><path class="arc a dash" d="M174.2,203.9 Q212.6,173.8 247.9,160.3"/><path class="ha" d="M257.2,156.8 L249.7,165 L246.1,155.7Z"/><path class="arc a dash" d="M260.8,161.1 Q222.4,191.2 187.1,204.7"/><path class="ha" d="M177.8,208.2 L185.3,200 L188.9,209.3Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node bad" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg><p><code>[[0, 1], [1, 2], [3]]</code><br>o cliente 1 é visitado duas vezes</p></div>
+</div>
+<figcaption>Um caso viável e três que a definição precisa recusar. O vermelho marca o defeito.</figcaption>
+</figure>
+<p>A ideia: uma solução é uma lista de rotas, e viável é a que cumpre quatro condições. Em matemática comum, com demandas <i>d<sub>i</sub></i> e capacidade <i>Q</i>:</p>
+<div class="math">
+<p>nenhuma rota é vazia;</p>
+<p>nenhum cliente se repete, na mesma rota ou em rotas diferentes;</p>
+<p>todo cliente aparece em alguma rota;</p>
+<p>em cada rota <i>r</i>, ∑<sub><i>i</i> ∈ <i>r</i></sub> <i>d<sub>i</sub></i> ≤ <i>Q</i>.</p>
+</div>
+<p class="src">VrpLean/Basic.lean</p>
+<pre tabindex="0"><code>structure Instance (V R : Type*) where
+  demand : V → R
+  capacity : R</code></pre>
+<pre tabindex="0"><code>structure Instance.Feasible [AddCommMonoid R] [LE R] (I : Instance V R)
+    (routes : List (List V)) : Prop where
+  nonempty : ∀ r ∈ routes, r ≠ []
+  nodup : routes.flatten.Nodup
+  covers : ∀ i, i ∈ routes.flatten
+  capacity : ∀ r ∈ routes, (r.map I.demand).sum ≤ I.capacity</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>structure Instance (V R : Type*) where</code> declara um registro com dois tipos genéricos: <code>V</code>, os clientes, e <code>R</code>, os números. O depósito não está em <code>V</code>.</li>
+<li><code>demand : V → R</code> e <code>capacity : R</code> são os dados: uma demanda por cliente e uma capacidade só, igual para todos os veículos.</li>
+<li><code>[AddCommMonoid R] [LE R]</code> pede que <code>R</code> tenha soma e a relação ≤. A definição não precisa de mais nada.</li>
+<li><code>(routes : List (List V)) : Prop</code> diz que a viabilidade é um enunciado sobre uma lista de listas.</li>
+<li><code>nonempty : ∀ r ∈ routes, r ≠ []</code> proíbe rota vazia.</li>
+<li><code>nodup : routes.flatten.Nodup</code> junta todas as rotas em uma lista só (<code>flatten</code>) e exige que ela não tenha repetição.</li>
+<li><code>covers : ∀ i, i ∈ routes.flatten</code> exige que todo cliente esteja nessa lista.</li>
+<li><code>capacity : ∀ r ∈ routes, (r.map I.demand).sum ≤ I.capacity</code> troca cada cliente pela sua demanda, soma e compara com a capacidade.</li>
+</ul>
+<p>Falta a ponte entre listas e arcos. Ela é a definição de “vem logo depois”:</p>
+<pre tabindex="0"><code>def Follows (routes : List (List V)) (i j : V) : Prop :=
+  ∃ r ∈ routes, [i, j] &lt;:+: r</code></pre>
+<ul class="read">
+<li><code>∃ r ∈ routes, [i, j] &lt;:+: r</code> diz que alguma rota contém <i>i</i> e <i>j</i> como vizinhos, nessa ordem. O símbolo <code>&lt;:+:</code> significa “é um trecho contíguo de”. Em <code>[0, 1, 2]</code>, o par 0, 1 passa e o par 0, 2 não.</li>
+</ul>
+<p>Neste arquivo não há teorema, só definições. É a parte que mais merece leitura, porque o compilador não tem como julgá-la. Duas ausências são de propósito: ainda não há custo, e o número de veículos não é limitado.</p>
+
+<h3 id="mtz">4b. Subciclos e as restrições MTZ <span class="src">(MTZ.lean)</span></h3>
+<p>O problema: exigir uma entrada e uma saída por cliente não basta.</p>
+<figure>
+<svg viewBox="0 0 320 245" role="img" aria-label="Rota só com o cliente 0 e um ciclo 1, 2, 3, 1 separado do depósito"><path class="arc a dash" d="M143.2,208.6 Q97.6,191.2 67.8,167.9"/><path class="ha" d="M60,161.7 L70.9,164 L64.7,171.8Z"/><path class="arc a dash" d="M61.8,156.4 Q107.4,173.8 137.2,197.1"/><path class="ha" d="M145,203.3 L134.1,201 L140.3,193.2Z"/><path class="arc bad" d="M127.1,44.5 Q160,34 182.4,41.2"/><path class="hbad" d="M191.9,44.2 L180.9,45.9 L183.9,36.4Z"/><path class="arc bad" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hbad" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><path class="arc bad" d="M258.3,143.3 Q184.2,113.7 132,68.9"/><path class="hbad" d="M124.4,62.4 L135.3,65.1 L128.8,72.7Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><text class="sub" x="110" y="23">u = 1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><text class="sub" x="210" y="23">u = 2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text><text class="sub" x="279" y="180">u = 3</text></svg>
+<figcaption>O cliente 0 tem uma rota. Os clientes 1, 2 e 3 têm uma entrada e uma saída cada, mas giram entre si e nenhum veículo do depósito chega até eles. Esse ciclo é um subciclo (<i lang="en">subtour</i>). Os números <i>u</i> pertencem à ideia explicada a seguir: o arco 3 → 1 exigiria <i>u</i><sub>1</sub> ≥ 4, mas <i>u</i><sub>1</sub> = 1.</figcaption>
+</figure>
+<p>A ideia de Miller, Tucker e Zemlin (daí a sigla MTZ) é dar a cada cliente um número <i>u<sub>i</sub></i>, como uma posição na fila, e exigir que ele cresça pelo menos 1 a cada arco usado. Em um caminho isso é possível: 1, 2, 3. Em um ciclo não é: depois de crescer três vezes, volta-se ao ponto de partida, e o número teria de ser maior que ele mesmo.</p>
+<p>Como “crescer só quando o arco é usado” vira desigualdade linear? Com uma constante grande <i>M</i>:</p>
+<div class="math">
+<p class="nw"><i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> + <i>M x<sub>ij</sub></i> ≤ <i>M</i> − 1, para todo <i>i</i> ≠ <i>j</i></p>
+</div>
+<ul>
+<li>Se <i>x<sub>ij</sub></i> = 1, os dois <i>M</i> se cancelam e sobra <span class="nw"><i>u<sub>i</sub></i> + 1 ≤ <i>u<sub>j</sub></i></span>: o número cresce.</li>
+<li>Se <i>x<sub>ij</sub></i> = 0, sobra <span class="nw"><i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> ≤ <i>M</i> − 1</span>, uma folga que não atrapalha quando os <i>u</i> ficam entre 1 e <i>n</i> e <i>M</i> ≥ <i>n</i>.</li>
+</ul>
+<p>O enunciado tem duas metades. A primeira diz que as restrições proíbem subciclos. A segunda diz que elas não proíbem mais nada, ou seja, nenhum conjunto de arcos sem ciclo é cortado por engano. Com <i>n</i> clientes, <i>M</i> ≥ <i>n</i> e <i>x</i> de zeros e uns, sem arco de um cliente para ele mesmo:</p>
+<div class="math"><p>existe <i>u</i> que satisfaz as restrições MTZ ⇔ os arcos escolhidos não formam ciclo entre clientes</p></div>
+<p class="src">VrpLean/MTZ.lean, as definições</p>
+<pre tabindex="0"><code>def MTZ (M : R) (x : V → V → R) (u : V → R) : Prop :=
+  ∀ i j, i ≠ j → u i - u j + M * x i j ≤ M - 1</code></pre>
+<pre tabindex="0"><code>structure IsArcVector (x : V → V → R) : Prop where
+  zero_or_one : ∀ i j, x i j = 0 ∨ x i j = 1
+  no_loop : ∀ i, x i i = 0</code></pre>
+<pre tabindex="0"><code>def Chosen (x : V → V → R) (i j : V) : Prop :=
+  x i j = 1</code></pre>
+<pre tabindex="0"><code>def NoSubtour (x : V → V → R) : Prop :=
+  ∀ i, ¬ TransGen (Chosen x) i i</code></pre>
+<p class="src">O teorema, com a prova</p>
+<pre tabindex="0"><code>theorem exists_mtz_iff [Fintype V] {M : R} (hM : (Fintype.card V : R) ≤ M) {x : V → V → R}
+    (hx : IsArcVector x) : (∃ u, MTZ M x u) ↔ NoSubtour x :=
+  ⟨fun ⟨_, h⟩ =&gt; h.noSubtour hx, fun h =&gt; (h.exists_mtz hM hx).imp fun _ =&gt; And.left⟩</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>∀ i j, i ≠ j → u i - u j + M * x i j ≤ M - 1</code> é a desigualdade MTZ, copiada para a sintaxe de Lean.</li>
+<li><code>zero_or_one : ∀ i j, x i j = 0 ∨ x i j = 1</code> diz que cada variável é 0 ou 1.</li>
+<li><code>no_loop : ∀ i, x i i = 0</code> proíbe o arco de um cliente para ele mesmo. As restrições de grau não estão aqui: neste passo um cliente ainda pode ter dois sucessores.</li>
+<li><code>TransGen (Chosen x) i i</code> lê-se “seguindo um ou mais arcos escolhidos, sai-se de <i>i</i> e chega-se a <i>i</i>”. <code>TransGen</code> é o fecho transitivo: a relação “alcança em um ou mais passos”. Com o <code>¬</code> na frente, não há ciclo. Como <code>V</code> só tem clientes, um ciclo aqui nunca passa pelo depósito.</li>
+<li><code>[Fintype V]</code> pede um número finito de clientes. <code>Fintype.card V</code> é esse número, o <i>n</i>.</li>
+<li><code>(hM : (Fintype.card V : R) ≤ M)</code> é a hipótese <i>n</i> ≤ <i>M</i>. O <code>: R</code> converte o inteiro para o tipo dos números do modelo.</li>
+<li><code>(∃ u, MTZ M x u) ↔ NoSubtour x</code> é a conclusão, igual à da matemática comum.</li>
+<li><code>⟨fun ⟨_, h⟩ =&gt; h.noSubtour hx, fun h =&gt; (h.exists_mtz hM hx).imp fun _ =&gt; And.left⟩</code> é a prova: um par de funções, uma para cada sentido. As peças:
+<ul>
+<li><code>⟨_, h⟩</code> desmonta “existe <i>u</i> que satisfaz MTZ” em duas partes: o próprio <i>u</i>, ignorado com <code>_</code>, e a prova <code>h</code> de que ele satisfaz.</li>
+<li><code>h.noSubtour hx</code> é notação de método. Como <code>h</code> tem tipo <code>MTZ …</code>, o Lean lê <code>MTZ.noSubtour h hx</code>, a função que prova o primeiro sentido.</li>
+<li><code>h.exists_mtz hM hx</code> chama do mesmo modo <code>NoSubtour.exists_mtz</code>, que devolve um <i>u</i> com duas propriedades: satisfaz MTZ e fica entre 1 e <i>n</i>.</li>
+<li><code>.imp</code> transforma a prova de “existe <i>u</i> com P” em “existe <i>u</i> com Q”, dada uma função de P em Q.</li>
+<li><code>And.left</code> é essa função: de uma prova de “A e B”, fica com a de A. Aqui descarta os limites de <i>u</i>.</li>
+</ul></li>
+</ul>
+<p>O arquivo começa com <code>[Field R] [LinearOrder R] [IsStrictOrderedRing R]</code>: os números formam um corpo ordenado, como os racionais ou os reais. Ponto flutuante não entra, porque arredonda, e as provas falam de contas exatas.</p>
+<figure>
+<svg viewBox="0 0 320 245" role="img" aria-label="Arcos 0 para 1 e 2 para 3, com u igual a 1, 2, 1, 2"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M165.2,197.8 Q185,132.5 201.6,77.8"/><path class="hb" d="M204.5,68.2 L206.4,79.2 L196.8,76.3Z"/><path class="arc b dash" d="M259.3,158.9 Q217.5,182.5 185.2,200.7"/><path class="hb" d="M176.5,205.7 L182.8,196.4 L187.7,205.1Z"/><path class="arc b" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hb" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><text class="sub" x="41" y="180">u = 1</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><text class="sub" x="110" y="23">u = 2</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><text class="sub" x="210" y="23">u = 1</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text><text class="sub" x="279" y="180">u = 2</text></svg>
+<figcaption>De onde sai <i>u</i> quando não há ciclo: conta-se quantos clientes vêm antes e soma-se 1. Ninguém vem antes de 0 e de 2, então <i>u</i> = 1. Um cliente vem antes de 1 e um vem antes de 3, então <i>u</i> = 2.</figcaption>
+</figure>
+<details>
+<summary>Demonstração, primeiro sentido: se existe <i>u</i>, não há subciclo</summary>
+<p>No exemplo do subciclo, os arcos dão <i>u</i><sub>1</sub> + 1 ≤ <i>u</i><sub>2</sub>, <i>u</i><sub>2</sub> + 1 ≤ <i>u</i><sub>3</sub> e <i>u</i><sub>3</sub> + 1 ≤ <i>u</i><sub>1</sub>. Encadeando as três, <i>u</i><sub>1</sub> + 3 ≤ <i>u</i><sub>1</sub>, ou 3 ≤ 0. O caso geral repete isso.</p>
+<ol class="steps">
+<li><p>Em cada arco escolhido, trocar <i>x<sub>ij</sub></i> por 1 na restrição e obter <i>u<sub>i</sub></i> + 1 ≤ <i>u<sub>j</sub></i>.</p>
+<p class="why">Por que vale: a restrição pede <i>i</i> ≠ <i>j</i>, e isso é garantido porque <i>x<sub>ii</sub></i> = 0. Depois, <i>M</i> aparece dos dois lados e se cancela.</p>
+<p class="why">Para quê: transformar a restrição em uma informação de crescimento.</p></li>
+<li><p>Estender para qualquer sequência de arcos: se <i>j</i> é alcançado a partir de <i>i</i>, então <i>u<sub>i</sub></i> + 1 ≤ <i>u<sub>j</sub></i>.</p>
+<p class="why">Por que vale: indução no número de arcos. Com um arco é o item anterior. Com mais um arco, <i>u</i> cresce de novo, e a desigualdade continua valendo.</p>
+<p class="why">Para quê: um subciclo é uma sequência de arcos, não um arco só.</p></li>
+<li><p>Aplicar a um ciclo, em que <i>j</i> = <i>i</i>: <i>u<sub>i</sub></i> + 1 ≤ <i>u<sub>i</sub></i>, ou 1 ≤ 0.</p>
+<p class="why">Por que vale: um ciclo é uma sequência de arcos que sai de <i>i</i> e chega em <i>i</i>.</p>
+<p class="why">Para quê: o absurdo mostra que o ciclo não existe. Este sentido não usou <i>n</i> ≤ <i>M</i> nem limites para <i>u</i>.</p></li>
+</ol>
+</details>
+<details>
+<summary>Demonstração, segundo sentido: sem subciclo, existe <i>u</i></summary>
+<p>É preciso construir <i>u</i>. O que se pede dele é crescer ao longo dos arcos. Uma quantidade que cresce sozinha quando se avança em um caminho é o número de clientes que já ficaram para trás. Daí a definição.</p>
+<ol class="steps">
+<li><p>Chamar de <i>antes</i>(<i>i</i>) o conjunto dos clientes a partir dos quais se alcança <i>i</i>, e definir <i>u<sub>i</sub></i> = |<i>antes</i>(<i>i</i>)| + 1.</p>
+<p class="why">Por que vale: há um número finito de clientes, então contar faz sentido.</p>
+<p class="why">Para quê: ter um candidato concreto para <i>u</i>.</p></li>
+<li><p>Mostrar que 1 ≤ <i>u<sub>i</sub></i> ≤ <i>n</i>.</p>
+<p class="why">Por que vale: uma contagem é pelo menos 0. E <i>i</i> não está em <i>antes</i>(<i>i</i>), porque estar seria um ciclo. Sobram no máximo <i>n</i> − 1 clientes.</p>
+<p class="why">Para quê: controlar as restrições dos arcos não usados.</p></li>
+<li><p>Arco não usado: <i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> ≤ <i>n</i> − 1 ≤ <i>M</i> − 1.</p>
+<p class="why">Por que vale: o maior valor é <i>n</i>, o menor é 1, e <i>n</i> ≤ <i>M</i> por hipótese.</p>
+<p class="why">Para quê: metade das restrições está cumprida.</p></li>
+<li><p>Arco usado: |<i>antes</i>(<i>i</i>)| + 1 ≤ |<i>antes</i>(<i>j</i>)|, que é <i>u<sub>i</sub></i> + 1 ≤ <i>u<sub>j</sub></i>.</p>
+<p class="why">Por que vale: quem alcança <i>i</i> alcança <i>j</i> com um arco a mais, então <i>antes</i>(<i>i</i>) está contido em <i>antes</i>(<i>j</i>). Além disso, o próprio <i>i</i> está em <i>antes</i>(<i>j</i>) e não está em <i>antes</i>(<i>i</i>).</p>
+<p class="why">Para quê: é a outra metade das restrições. O <i>u</i> construído serve.</p></li>
+</ol>
+<p>A hipótese <i>n</i> ≤ <i>M</i> não é enfeite. Os testes trazem dois clientes, <i>M</i> = 1 e um único arco 0 → 1. O arco usado pede <i>u</i><sub>0</sub> + 1 ≤ <i>u</i><sub>1</sub>; o arco de volta, não usado, pede <i>u</i><sub>1</sub> − <i>u</i><sub>0</sub> ≤ 0. As duas juntas são impossíveis, embora não haja ciclo.</p>
+</details>
+<h4>Duas variantes do mesmo teorema</h4>
+<p>Modelos costumam escrever MTZ já com os limites 1 ≤ <i>u<sub>i</sub></i> ≤ <i>n</i>. O teorema continua valendo, porque o <i>u</i> construído na demonstração já os cumpre:</p>
+<pre tabindex="0"><code>theorem exists_mtz_bounded_iff [Fintype V] {M : R} (hM : (Fintype.card V : R) ≤ M) {x : V → V → R}
+    (hx : IsArcVector x) :
+    (∃ u, MTZ M x u ∧ ∀ i, 1 ≤ u i ∧ u i ≤ Fintype.card V) ↔ NoSubtour x :=</code></pre>
+<ul class="read">
+<li><code>(∃ u, MTZ M x u ∧ ∀ i, 1 ≤ u i ∧ u i ≤ Fintype.card V) ↔ NoSubtour x</code> é a mesma equivalência, com os limites incluídos no lado de <i>u</i>.</li>
+</ul>
+<p>Outra forma comum usa <i>M</i> = <i>n</i> + 1, e a desigualdade fica com <i>n</i> do lado direito. É a que o problema interplanetário usa no passo 4f:</p>
+<pre tabindex="0"><code>theorem mtz_succ_iff (n : R) (x : V → V → R) (u : V → R) :
+    MTZ (n + 1) x u ↔ ∀ i j, i ≠ j → u i - u j + (n + 1) * x i j ≤ n := by</code></pre>
+<ul class="read">
+<li><code>MTZ (n + 1) x u ↔ ∀ i j, i ≠ j → u i - u j + (n + 1) * x i j ≤ n</code> só faz a conta (<i>n</i> + 1) − 1 = <i>n</i>.</li>
+</ul>
+<h4>De rotas a arcos</h4>
+<p>O mesmo arquivo fecha uma das direções da ponte. A tradução de rotas para variáveis de arco é esta função:</p>
+<pre tabindex="0"><code>noncomputable def arcs (routes : List (List V)) (i j : V) : R :=
+  if Follows routes i j then 1 else 0</code></pre>
+<ul class="read">
+<li><code>if Follows routes i j then 1 else 0</code> vale 1 quando <i>j</i> vem logo depois de <i>i</i> em alguma rota, e 0 nos outros casos.</li>
+<li><code>noncomputable</code> avisa que a definição serve para provar, e não para gerar código executável.</li>
+</ul>
+<p>Com ela, toda solução viável satisfaz as restrições MTZ, desde que <i>M</i> ≥ <i>n</i>:</p>
+<pre tabindex="0"><code>theorem Instance.Feasible.exists_mtz [Fintype V] {I : Instance V R} {routes : List (List V)}
+    (h : I.Feasible routes) {M : R} (hM : (Fintype.card V : R) ≤ M) :
+    ∃ u : V → R, MTZ M (VRP.arcs routes) u ∧ ∀ i, 1 ≤ u i ∧ u i ≤ Fintype.card V :=
+  h.arcs.2.exists_mtz hM h.arcs.1</code></pre>
+<ul class="read">
+<li><code>(h : I.Feasible routes) {M : R} (hM : (Fintype.card V : R) ≤ M)</code> são as hipóteses: rotas viáveis e <i>M</i> pelo menos <i>n</i>.</li>
+<li><code>∃ u : V → R, MTZ M (VRP.arcs routes) u ∧ ∀ i, 1 ≤ u i ∧ u i ≤ Fintype.card V</code> é a conclusão, com <i>u</i> entre 1 e <i>n</i>.</li>
+<li><code>h.arcs.2.exists_mtz hM h.arcs.1</code> usa um lema anterior, com duas partes: os arcos de rotas viáveis são binários e sem laço (<code>h.arcs.1</code>), e não têm subciclo (<code>h.arcs.2</code>). O resto é o segundo sentido do teorema MTZ.</li>
+</ul>
+<p>Por que esses arcos não têm subciclo? Ponha todas as rotas em uma lista só. Ela não tem repetição, porque a solução é viável, e cada arco usado avança exatamente uma posição nela. Quem só avança não volta à posição de partida.</p>
+
+<h3 id="decode">4c. Dos arcos de volta às rotas <span class="src">(Decode.lean)</span></h3>
+<p>O problema: um solver devolve arcos, não listas. Quando os arcos têm no máximo um sucessor e um predecessor por cliente, e nenhum ciclo, existe sempre um conjunto de rotas com exatamente esses arcos?</p>
+<p>A ideia é montar as rotas acrescentando um cliente por vez, em uma ordem em que cada um entra depois do seu predecessor. Quando chega a vez de um cliente, há dois casos: o predecessor já está no fim de alguma rota, e o cliente entra atrás dele; ou não há predecessor, e o cliente abre uma rota nova.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Só o cliente 0 colocado"><path class="arc a dash" d="M143.2,208.6 Q97.6,191.2 67.8,167.9"/><path class="ha" d="M60,161.7 L70.9,164 L64.7,171.8Z"/><path class="arc a dash" d="M61.8,156.4 Q107.4,173.8 137.2,197.1"/><path class="ha" d="M145,203.3 L134.1,201 L140.3,193.2Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><g class="off"><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text></g><g class="off"><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text></g><g class="off"><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></g></svg><p>1. Entra 0, sem predecessor.<br><code>[[0]]</code></p></div>
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Clientes 0 e 2 colocados, cada um em sua rota"><path class="arc a dash" d="M143.2,208.6 Q97.6,191.2 67.8,167.9"/><path class="ha" d="M60,161.7 L70.9,164 L64.7,171.8Z"/><path class="arc a dash" d="M61.8,156.4 Q107.4,173.8 137.2,197.1"/><path class="ha" d="M145,203.3 L134.1,201 L140.3,193.2Z"/><path class="arc b dash" d="M163.2,197.3 Q175.4,129.6 198.4,76.6"/><path class="hb" d="M202.4,67.4 L203,78.6 L193.9,74.6Z"/><path class="arc b dash" d="M206.8,67.7 Q194.6,135.4 171.6,188.4"/><path class="hb" d="M167.6,197.6 L167,186.4 L176.1,190.4Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><g class="off"><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text></g><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><g class="off"><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></g></svg><p>2. Entra 2, sem predecessor.<br><code>[[2], [0]]</code></p></div>
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Cliente 1 entra depois do 0"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M163.2,197.3 Q175.4,129.6 198.4,76.6"/><path class="hb" d="M202.4,67.4 L203,78.6 L193.9,74.6Z"/><path class="arc b dash" d="M206.8,67.7 Q194.6,135.4 171.6,188.4"/><path class="hb" d="M167.6,197.6 L167,186.4 L176.1,190.4Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><g class="off"><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></g></svg><p>3. Entra 1, atrás de 0.<br><code>[[2], [0, 1]]</code></p></div>
+<div><svg viewBox="0 0 320 245" role="img" aria-label="Cliente 3 entra depois do 2, e todos estão colocados"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M165.2,197.8 Q185,132.5 201.6,77.8"/><path class="hb" d="M204.5,68.2 L206.4,79.2 L196.8,76.3Z"/><path class="arc b dash" d="M259.3,158.9 Q217.5,182.5 185.2,200.7"/><path class="hb" d="M176.5,205.7 L182.8,196.4 L187.7,205.1Z"/><path class="arc b" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hb" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text></svg><p>4. Entra 3, atrás de 2.<br><code>[[2, 3], [0, 1]]</code></p></div>
+</div>
+<figcaption>A ordem 0, 2, 1, 3 segue a contagem do passo anterior: primeiro quem tem 0 clientes antes, depois quem tem 1. Empates podem ser resolvidos de qualquer jeito. As rotas saíram em outra ordem na lista, e isso não importa: o teorema promete algum conjunto de rotas com os arcos dados.</figcaption>
+</figure>
+<p>Em matemática comum, com um conjunto finito de clientes e uma relação <i>E</i>, em que <i>E</i>(<i>i</i>, <i>j</i>) quer dizer “há arco de <i>i</i> para <i>j</i>”. Para as variáveis do modelo, <i>E</i>(<i>i</i>, <i>j</i>) é <i>x<sub>ij</sub></i> = 1:</p>
+<div class="math"><p>se cada cliente tem no máximo um sucessor e no máximo um predecessor em <i>E</i>, e <i>E</i> não tem ciclo, então existe uma lista de rotas não vazias que visita cada cliente uma vez e em que <i>j</i> vem logo depois de <i>i</i> exatamente quando <i>E</i>(<i>i</i>, <i>j</i>).</p></div>
+<p class="src">VrpLean/Decode.lean</p>
+<pre tabindex="0"><code>structure Covers (E : V → V → Prop) (S : Finset V) (routes : List (List V)) : Prop where
+  nonempty : ∀ r ∈ routes, r ≠ []
+  nodup : routes.flatten.Nodup
+  mem_iff : ∀ i, i ∈ routes.flatten ↔ i ∈ S
+  follows_iff : ∀ i j, Follows routes i j ↔ i ∈ S ∧ j ∈ S ∧ E i j</code></pre>
+<pre tabindex="0"><code>theorem exists_routes [Fintype V] {E : V → V → Prop} (succ : ∀ a b c, E a b → E a c → b = c)
+    (pred : ∀ a b c, E a c → E b c → a = b) (acyclic : ∀ i, ¬ TransGen E i i) :
+    ∃ routes, Covers E Finset.univ routes := by</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>structure Covers (E : V → V → Prop) (S : Finset V) (routes : List (List V)) : Prop where</code> define “estas rotas dão conta do conjunto <i>S</i>”. O conjunto <i>S</i> guarda os clientes já colocados, e por isso a definição serve também para as montagens pela metade.</li>
+<li><code>nonempty : ∀ r ∈ routes, r ≠ []</code> e <code>nodup : routes.flatten.Nodup</code> são as mesmas condições de <code>Feasible</code>.</li>
+<li><code>mem_iff : ∀ i, i ∈ routes.flatten ↔ i ∈ S</code> diz que os clientes das rotas são os de <i>S</i>, sem faltar nem sobrar.</li>
+<li><code>follows_iff : ∀ i j, Follows routes i j ↔ i ∈ S ∧ j ∈ S ∧ E i j</code> diz que os vizinhos nas rotas são os arcos de <i>E</i> entre clientes de <i>S</i>.</li>
+<li><code>(succ : ∀ a b c, E a b → E a c → b = c)</code> é “no máximo um sucessor”: se <i>a</i> vai para <i>b</i> e para <i>c</i>, os dois são o mesmo.</li>
+<li><code>(pred : ∀ a b c, E a c → E b c → a = b)</code> é “no máximo um predecessor”.</li>
+<li><code>(acyclic : ∀ i, ¬ TransGen E i i)</code> é “sem ciclo”, como no passo anterior.</li>
+<li><code>∃ routes, Covers E Finset.univ routes</code> é a conclusão. <code>Finset.univ</code> é o conjunto de todos os clientes. A prova começa depois do <code>:= by</code>.</li>
+</ul>
+<p>Capacidade e demanda não aparecem. Isso é proposital: o teorema só fala de forma, e assim pode ser reaproveitado por qualquer modelo que garanta as três hipóteses.</p>
+<details>
+<summary>Demonstração completa</summary>
+<ol class="steps">
+<li><p>Ordenar os clientes por |<i>antes</i>(<i>i</i>)|, do menor para o maior, com a mesma contagem do passo MTZ.</p>
+<p class="why">Por que vale: sem ciclo, cada arco <i>i</i> → <i>j</i> faz a contagem crescer. É o argumento do último item da demonstração anterior.</p>
+<p class="why">Para quê: garantir que, ao entrar um cliente <i>m</i>, não haja arco de <i>m</i> para alguém que já entrou. Se houvesse, esse alguém teria contagem maior que a de <i>m</i> e deveria entrar depois.</p></li>
+<li><p>Começar com nenhuma rota e nenhum cliente.</p>
+<p class="why">Por que vale: a lista vazia cumpre as quatro condições de <code>Covers</code> para o conjunto vazio, pois não há o que conferir.</p>
+<p class="why">Para quê: é o caso inicial de uma indução no número de clientes colocados.</p></li>
+<li><p>Caso 1: algum <i>p</i> já colocado tem arco para <i>m</i>. Mostrar que <i>p</i> é o último da sua rota.</p>
+<p class="why">Por que vale: se depois de <i>p</i> viesse <i>q</i>, haveria arco <i>p</i> → <i>q</i>. Como <i>p</i> tem no máximo um sucessor, <i>q</i> = <i>m</i>. Mas <i>q</i> já foi colocado e <i>m</i> não.</p>
+<p class="why">Para quê: há lugar para <i>m</i> logo atrás de <i>p</i>.</p></li>
+<li><p>Acrescentar <i>m</i> ao fim dessa rota e conferir que o único vizinho novo é o par <i>p</i>, <i>m</i>.</p>
+<p class="why">Por que vale: pôr um elemento no fim de uma lista cria um só par de vizinhos. Do lado de <i>E</i>, o único arco novo também é <i>p</i> → <i>m</i>: outro que chegasse em <i>m</i> violaria “no máximo um predecessor”, arcos de <i>m</i> para os já colocados foram excluídos no item 1, e <i>m</i> → <i>m</i> seria um ciclo.</p>
+<p class="why">Para quê: manter a igualdade entre vizinhos e arcos, que é a condição <code>follows_iff</code>.</p></li>
+<li><p>Caso 2: nenhum cliente já colocado tem arco para <i>m</i>. Criar a rota <code>[m]</code>.</p>
+<p class="why">Por que vale: uma rota de um cliente não tem vizinhos, e do lado de <i>E</i> também não surge arco novo: nenhum colocado aponta para <i>m</i>, por ser este o caso 2; <i>m</i> não aponta para colocados, pelo item 1; e <i>m</i> → <i>m</i> não existe, porque seria um ciclo.</p>
+<p class="why">Para quê: todo cliente é colocado, com ou sem predecessor.</p></li>
+<li><p>Repetir até colocar todos.</p>
+<p class="why">Por que vale: o número de clientes é finito, e cada passo preserva <code>Covers</code>.</p>
+<p class="why">Para quê: com <i>S</i> igual a todos os clientes, <code>Covers</code> é o enunciado do teorema.</p></li>
+</ol>
+<p>No arquivo, os itens 3 a 5 são o lema <code>Covers.insert</code>, e a ordem do item 1 vem de <code>Finset.induction_on_max_value</code>, uma indução pronta da biblioteca que sempre acrescenta um elemento de valor máximo entre os já vistos.</p>
+</details>
+
+<h3 id="model">4d. O modelo completo, com cargas <span class="src">(Model.lean)</span></h3>
+<p>O problema: juntar grau, subciclo e capacidade em um só modelo inteiro e provar que, com demandas positivas, os arcos que o resolvem são os das soluções viáveis, sem faltar nem sobrar nenhum.</p>
+<figure>
+<svg viewBox="0 0 320 245" role="img" aria-label="Rotas com carga acumulada 1, 2 em cada uma"><path class="arc a dash" d="M144.3,206.1 Q102.5,182.5 70.2,164.3"/><path class="ha" d="M61.5,159.3 L72.7,159.9 L67.8,168.6Z"/><path class="arc a dash" d="M115.2,67.2 Q135,132.5 151.6,187.2"/><path class="ha" d="M154.5,196.8 L146.8,188.7 L156.4,185.8Z"/><path class="arc a" d="M50.6,132.9 Q64.1,91.3 88.4,69.4"/><path class="ha" d="M95.9,62.7 L91.8,73.1 L85.1,65.7Z"/><path class="arc b dash" d="M165.2,197.8 Q185,132.5 201.6,77.8"/><path class="hb" d="M204.5,68.2 L206.4,79.2 L196.8,76.3Z"/><path class="arc b dash" d="M259.3,158.9 Q217.5,182.5 185.2,200.7"/><path class="hb" d="M176.5,205.7 L182.8,196.4 L187.7,205.1Z"/><path class="arc b" d="M223.4,62 Q255.9,91.3 266,122.4"/><path class="hb" d="M269.1,131.9 L261.3,124 L270.8,120.9Z"/><rect class="dep" x="147" y="202" width="26" height="26" rx="3"/><text x="160" y="215.5" style="fill:var(--bg)">D</text><circle class="node" cx="45" cy="150" r="15"/><text x="45" y="150.5">0</text><text class="sub" x="41" y="180">carga 1</text><circle class="node" cx="110" cy="50" r="15"/><text x="110" y="50.5">1</text><text class="sub" x="110" y="23">carga 2</text><circle class="node" cx="210" cy="50" r="15"/><text x="210" y="50.5">2</text><text class="sub" x="210" y="23">carga 1</text><circle class="node" cx="275" cy="150" r="15"/><text x="275" y="150.5">3</text><text class="sub" x="279" y="180">carga 2</text></svg>
+<figcaption>A carga acumulada ao longo de cada rota, com demanda 1 por cliente: 1 depois do primeiro, 2 depois do segundo. Coincide com o <i>u</i> do passo MTZ só porque as demandas valem 1.</figcaption>
+</figure>
+<p>A ideia é trocar o significado de <i>u</i>. Em vez de posição na fila, <i>u<sub>i</sub></i> passa a acompanhar a carga recolhida até <i>i</i>, incluindo <i>i</i>. Se toda demanda é positiva, a carga cresce a cada visita e proíbe subciclos pelo mesmo motivo de antes. E como ela não pode passar de <i>Q</i>, controla também a capacidade.</p>
+<p>O modelo usa ainda duas famílias de variáveis para o depósito: <i>s<sub>j</sub></i> = 1 quando <i>j</i> abre uma rota, <i>f<sub>i</sub></i> = 1 quando <i>i</i> fecha uma rota. As restrições são:</p>
+<div class="math">
+<p><i>x<sub>ij</sub></i>, <i>s<sub>j</sub></i>, <i>f<sub>i</sub></i> ∈ {0, 1}, com <i>x<sub>ii</sub></i> = 0</p>
+<p class="nw"><i>s<sub>j</sub></i> + ∑<sub><i>i</i></sub> <i>x<sub>ij</sub></i> = 1, para todo <i>j</i></p>
+<p class="nw"><i>f<sub>i</sub></i> + ∑<sub><i>j</i></sub> <i>x<sub>ij</sub></i> = 1, para todo <i>i</i></p>
+<p class="nw"><i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> + <i>Q x<sub>ij</sub></i> ≤ <i>Q</i> − <i>d<sub>j</sub></i>, para todo <i>i</i> ≠ <i>j</i></p>
+<p class="nw"><i>d<sub>i</sub></i> ≤ <i>u<sub>i</sub></i> ≤ <i>Q</i>, para todo <i>i</i></p>
+</div>
+<p>Na restrição de carga, <i>Q</i> faz o papel de <i>M</i>, e basta. Os limites deixam <i>u<sub>i</sub></i> no máximo em <i>Q</i> e <i>u<sub>j</sub></i> no mínimo em <i>d<sub>j</sub></i>, então <i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> nunca passa de <i>Q</i> − <i>d<sub>j</sub></i>. Com <i>x<sub>ij</sub></i> = 0 a restrição pede só isso, que os limites já dão.</p>
+<p>No exemplo, <i>s</i> = (1, 0, 1, 0), <i>f</i> = (0, 1, 0, 1) e <i>u</i> = (1, 2, 1, 2). Para o arco usado 0 → 1, a restrição de carga dá 1 − 2 + 2 = 1 ≤ 2 − 1. Para o par 1, 2, sem arco, dá 2 − 1 + 0 = 1 ≤ 2 − 1. As duas valem.</p>
+<p>O teorema principal supõe <i>d<sub>i</sub></i> &gt; 0 para todo <i>i</i>:</p>
+<div class="math"><p>existe <i>u</i> tal que (<i>x</i>, <i>s</i>, <i>f</i>, <i>u</i>) resolve o modelo ⇔ existe um conjunto viável de rotas cujos arcos, primeiros e últimos clientes são <i>x</i>, <i>s</i> e <i>f</i></p></div>
+<p>O enunciado diz “existe <i>u</i>” porque <i>u</i> não é único. As restrições obrigam <i>u<sub>i</sub></i> a ser pelo menos a carga acumulada, sem fixar a igualdade. Um veículo que só visita um cliente de demanda 1, com capacidade 2, aceita <i>u</i> = 1 e também <i>u</i> = 2.</p>
+<p class="src">VrpLean/Model.lean</p>
+<pre tabindex="0"><code>noncomputable def starts (routes : List (List V)) (j : V) : R :=
+  if ∃ t, j :: t ∈ routes then 1 else 0</code></pre>
+<pre tabindex="0"><code>noncomputable def finishes (routes : List (List V)) (i : V) : R :=
+  if ∃ s, s ++ [i] ∈ routes then 1 else 0</code></pre>
+<pre tabindex="0"><code>structure Instance.Model [Fintype V] (I : Instance V R) (x : V → V → R) (start finish u : V → R) : Prop where
+  arc : IsArcVector x
+  start_binary : ∀ j, start j = 0 ∨ start j = 1
+  finish_binary : ∀ i, finish i = 0 ∨ finish i = 1
+  enter : ∀ j, start j + ∑ i, x i j = 1
+  leave : ∀ i, finish i + ∑ j, x i j = 1
+  load : ∀ i j, i ≠ j → u i - u j + I.capacity * x i j ≤ I.capacity - I.demand j
+  demand_le : ∀ i, I.demand i ≤ u i
+  le_capacity : ∀ i, u i ≤ I.capacity</code></pre>
+<pre tabindex="0"><code>theorem model_iff [Fintype V] {I : Instance V R} (hd : ∀ i, 0 &lt; I.demand i) {x : V → V → R} {start finish : V → R} :
+    (∃ u, I.Model x start finish u) ↔
+      ∃ routes, I.Feasible routes ∧ x = arcs routes ∧ start = starts routes ∧ finish = finishes routes := by</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>if ∃ t, j :: t ∈ routes then 1 else 0</code> vale 1 quando alguma rota começa por <i>j</i>: <code>j :: t</code> é a lista com <i>j</i> na frente e <i>t</i> como resto.</li>
+<li><code>if ∃ s, s ++ [i] ∈ routes then 1 else 0</code> vale 1 quando alguma rota termina em <i>i</i>: <code>++</code> junta duas listas.</li>
+<li><code>(x : V → V → R) (start finish u : V → R)</code> são as variáveis do modelo. <code>start</code> é o <i>s</i> e <code>finish</code> é o <i>f</i>.</li>
+<li><code>arc : IsArcVector x</code> reaproveita a definição do passo MTZ: zeros e uns, sem arco de um cliente para si.</li>
+<li><code>start_binary : ∀ j, start j = 0 ∨ start j = 1</code> e <code>finish_binary : ∀ i, finish i = 0 ∨ finish i = 1</code> dizem que as variáveis do depósito também são 0 ou 1.</li>
+<li><code>enter : ∀ j, start j + ∑ i, x i j = 1</code> diz que se chega a <i>j</i> uma única vez, do depósito ou de outro cliente. A notação <code>∑ i, x i j</code> soma <i>x<sub>ij</sub></i> sobre todos os <i>i</i>.</li>
+<li><code>leave : ∀ i, finish i + ∑ j, x i j = 1</code> é o mesmo para a saída.</li>
+<li><code>load : ∀ i j, i ≠ j → u i - u j + I.capacity * x i j ≤ I.capacity - I.demand j</code> é a restrição de carga. Com <i>x<sub>ij</sub></i> = 1, sobra <i>u<sub>i</sub></i> + <i>d<sub>j</sub></i> ≤ <i>u<sub>j</sub></i>.</li>
+<li><code>demand_le : ∀ i, I.demand i ≤ u i</code> e <code>le_capacity : ∀ i, u i ≤ I.capacity</code> são os limites da carga.</li>
+<li><code>(hd : ∀ i, 0 &lt; I.demand i)</code> é a hipótese de demandas positivas.</li>
+<li><code>(∃ u, I.Model x start finish u) ↔</code> é o lado do modelo.</li>
+<li><code>∃ routes, I.Feasible routes ∧ x = arcs routes ∧ start = starts routes ∧ finish = finishes routes</code> é o lado das rotas. As funções <code>starts</code> e <code>finishes</code> são as duas definidas acima.</li>
+</ul>
+<h4>Por que as demandas precisam ser positivas</h4>
+<figure>
+<svg viewBox="0 0 320 160" role="img" aria-label="Ciclo entre os clientes 0 e 1, sem ligação com o depósito"><path class="arc bad" d="M107.5,46 Q160,34 201.7,43.5"/><path class="hbad" d="M211.5,45.8 L200.6,48.4 L202.8,38.7Z"/><path class="arc bad" d="M212.5,54 Q160,66 118.3,56.5"/><path class="hbad" d="M108.5,54.2 L119.4,51.6 L117.2,61.3Z"/><rect class="dep" x="147" y="122" width="26" height="26" rx="3"/><text x="160" y="135.5" style="fill:var(--bg)">D</text><circle class="node" cx="90" cy="50" r="15"/><text x="90" y="50.5">0</text><circle class="node" cx="230" cy="50" r="15"/><text x="230" y="50.5">1</text></svg>
+<figcaption>Dois clientes de demanda 0, capacidade 1 e o ciclo 0 → 1 → 0. Com <i>u</i> = (0, 0), o modelo aceita.</figcaption>
+</figure>
+<p>Com demanda 0, a restrição de carga em um arco usado vira <i>u<sub>i</sub></i> ≤ <i>u<sub>j</sub></i>. Um valor constante cumpre isso em volta de um ciclo inteiro, porque a carga deixou de crescer. O projeto guarda esse contraexemplo como teste, com os clientes 0 e 1 apenas:</p>
+<pre tabindex="0"><code>example : (⟨fun _ =&gt; 0, 1⟩ : Instance (Fin 2) ℚ).Model (fun i j =&gt; if i = j then 0 else 1)
+    ![0, 0] ![0, 0] ![0, 0] := by
+  constructor
+  · constructor &lt;;&gt; decide +kernel
+  all_goals decide +kernel</code></pre>
+<ul class="read">
+<li><code>(⟨fun _ =&gt; 0, 1⟩ : Instance (Fin 2) ℚ)</code> é a instância: dois clientes, demanda sempre 0, capacidade 1, números racionais.</li>
+<li><code>(fun i j =&gt; if i = j then 0 else 1)</code> é <i>x</i>: há arco entre clientes diferentes, nos dois sentidos.</li>
+<li><code>![0, 0] ![0, 0] ![0, 0]</code> são <code>start</code>, <code>finish</code> e <code>u</code>, todos nulos. Nenhuma rota sai do depósito, e mesmo assim tudo é aceito.</li>
+<li><code>decide +kernel</code> manda o próprio núcleo calcular que cada restrição vale.</li>
+<li><code>constructor</code> divide a prova de um registro em uma meta por campo. O ponto <code>·</code> resolve a primeira meta, <code>IsArcVector</code>, que também é um registro. <code>&lt;;&gt;</code> aplica a tática seguinte a todas as metas que a anterior criou, e <code>all_goals</code> aplica a todas as que restam.</li>
+</ul>
+<p>Os dois sentidos do teorema não pedem o mesmo. Para ir das rotas ao modelo, basta <i>d<sub>i</sub></i> ≥ 0. A positividade estrita é usada na volta, para excluir ciclos.</p>
+<details>
+<summary>Demonstração, primeiro sentido: das rotas ao modelo</summary>
+<ol class="steps">
+<li><p>Definir <i>u<sub>i</sub></i> como a soma das demandas desde o começo da rota até <i>i</i>, incluindo <i>i</i>.</p>
+<p class="why">Por que vale: cada cliente está em uma só rota e em uma só posição, porque não há repetição. A soma fica bem definida.</p>
+<p class="why">Para quê: é a carga real, a candidata natural a cumprir as restrições de carga.</p></li>
+<li><p>Conferir <i>d<sub>i</sub></i> ≤ <i>u<sub>i</sub></i> ≤ <i>Q</i>.</p>
+<p class="why">Por que vale: com demandas não negativas, o que veio antes de <i>i</i> soma pelo menos 0, e o que vem depois também. Assim <i>u<sub>i</sub></i> não passa da carga total da rota, que é no máximo <i>Q</i>.</p>
+<p class="why">Para quê: são duas das restrições, e servem no item 4.</p></li>
+<li><p>Arco usado: <i>u<sub>j</sub></i> = <i>u<sub>i</sub></i> + <i>d<sub>j</sub></i>, e a restrição vale com igualdade.</p>
+<p class="why">Por que vale: <i>j</i> vem logo depois de <i>i</i>, então a única parcela a mais é a de <i>j</i>.</p>
+<p class="why">Para quê: cumprir a restrição de carga nos pares com <i>x<sub>ij</sub></i> = 1.</p></li>
+<li><p>Arco não usado: <i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> ≤ <i>Q</i> − <i>d<sub>j</sub></i>.</p>
+<p class="why">Por que vale: <i>u<sub>i</sub></i> ≤ <i>Q</i> e <i>u<sub>j</sub></i> ≥ <i>d<sub>j</sub></i>, pelo item 2.</p>
+<p class="why">Para quê: cumprir a restrição de carga nos outros pares.</p></li>
+<li><p>Conferir que as variáveis são binárias, que <i>x<sub>ii</sub></i> = 0, e as duas igualdades de grau.</p>
+<p class="why">Por que vale: <i>x</i>, <i>s</i> e <i>f</i> são 0 ou 1 por definição, e <i>x<sub>ii</sub></i> = 0 porque nenhum cliente se repete, então nenhum vem logo depois de si mesmo. Quanto aos graus, um cliente ou abre a rota, ou tem exatamente um cliente antes dele, nunca os dois. A soma dá 1. Na saída, o mesmo com o último.</p>
+<p class="why">Para quê: são as restrições que faltavam.</p></li>
+</ol>
+</details>
+<details>
+<summary>Demonstração, segundo sentido: do modelo às rotas</summary>
+<ol class="steps">
+<li><p>Cada cliente tem no máximo um predecessor e um sucessor.</p>
+<p class="why">Por que vale: <i>s<sub>j</sub></i> ≥ 0, então ∑<sub><i>i</i></sub> <i>x<sub>ij</sub></i> ≤ 1. Dois termos iguais a 1 somariam 2, e os demais não são negativos. O mesmo com <i>f<sub>i</sub></i> na saída.</p>
+<p class="why">Para quê: são duas das três hipóteses de <code>exists_routes</code>.</p></li>
+<li><p>Não há ciclo.</p>
+<p class="why">Por que vale: em cada arco usado, <i>u<sub>i</sub></i> + <i>d<sub>j</sub></i> ≤ <i>u<sub>j</sub></i> com <i>d<sub>j</sub></i> &gt; 0, e <i>u</i> cresce estritamente. Em um ciclo, <i>u<sub>i</sub></i> &lt; <i>u<sub>i</sub></i>, absurdo.</p>
+<p class="why">Para quê: é a terceira hipótese.</p></li>
+<li><p>Aplicar <code>exists_routes</code> e obter rotas cujos arcos são os de <i>x</i>.</p>
+<p class="why">Por que vale: as três hipóteses estão provadas.</p>
+<p class="why">Para quê: as rotas existem, sem repetição e com todos os clientes. Falta a capacidade.</p></li>
+<li><p>Mostrar que a carga acumulada até <i>i</i> é no máximo <i>u<sub>i</sub></i>.</p>
+<p class="why">Por que vale: indução ao longo da rota. No primeiro cliente, <i>d<sub>i</sub></i> ≤ <i>u<sub>i</sub></i> é uma restrição. De <i>p</i> para o seguinte <i>i</i>, a carga aumenta <i>d<sub>i</sub></i>, e <i>u</i> aumenta pelo menos isso.</p>
+<p class="why">Para quê: as rotas obtidas não são vazias, então cada uma tem um último cliente. Nele, a carga da rota inteira é no máximo <i>u<sub>i</sub></i> ≤ <i>Q</i>. A rota respeita a capacidade.</p></li>
+<li><p>Conferir que <i>s</i> e <i>f</i> marcam os primeiros e os últimos.</p>
+<p class="why">Por que vale: a soma <i>s<sub>j</sub></i> + ∑<sub><i>i</i></sub> <i>x<sub>ij</sub></i> é igual a 1, então <i>s<sub>j</sub></i> = 1 exatamente quando ninguém vem antes de <i>j</i>, e isso é abrir a rota. Com <i>f</i>, o mesmo na saída.</p>
+<p class="why">Para quê: completa a conclusão do teorema.</p></li>
+</ol>
+</details>
+
+<h3 id="time">4e. Janelas de tempo <span class="src">(TimeWindows.lean)</span></h3>
+<p>O problema: cada cliente só pode ser atendido dentro de um intervalo, a janela. O veículo pode chegar cedo e esperar, mas não pode chegar depois do fechamento. Os mesmos clientes podem dar certo em uma ordem e errado na outra.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 174" role="img" aria-label="Ordem 0, 1: chega a 0 em 1, a 1 em 2, espera até 5, volta em 6"><path class="rail" d="M44,28 H304"/><text x="18" y="28">D</text><path class="rail" d="M44,74 H304"/><text x="18" y="74">0</text><path class="rail" d="M44,120 H304"/><text x="18" y="120">1</text><rect class="win" x="44" y="66" width="78" height="16" rx="3"/><rect class="win" x="174" y="112" width="26" height="16" rx="3"/><path class="arc a" d="M44,28 L70,74"/><path class="arc a" d="M70,74 L96,120"/><path class="arc a" d="M96,120 L174,120"/><path class="arc a" d="M174,120 L200,28"/><circle class="pt ha" cx="44" cy="28" r="5.5"/><circle class="pt ha" cx="70" cy="74" r="5.5"/><circle class="pt ha" cx="96" cy="120" r="5.5"/><circle class="pt ha" cx="174" cy="120" r="5.5"/><circle class="pt ha" cx="200" cy="28" r="5.5"/><text class="sub" x="44" y="162">0</text><text class="sub" x="70" y="162">1</text><text class="sub" x="96" y="162">2</text><text class="sub" x="122" y="162">3</text><text class="sub" x="148" y="162">4</text><text class="sub" x="174" y="162">5</text><text class="sub" x="200" y="162">6</text><text class="sub" x="226" y="162">7</text><text class="sub" x="252" y="162">8</text><text class="sub" x="278" y="162">9</text><text class="sub" x="304" y="162">10</text></svg><p><code>[0, 1]</code>: chega a 1 no instante 2, espera até 5 e volta em 6</p></div>
+<div><svg viewBox="0 0 320 174" role="img" aria-label="Ordem 1, 0: chega a 1 em 1, espera até 5, chega a 0 em 6, fora da janela"><path class="rail" d="M44,28 H304"/><text x="18" y="28">D</text><path class="rail" d="M44,74 H304"/><text x="18" y="74">0</text><path class="rail" d="M44,120 H304"/><text x="18" y="120">1</text><rect class="win" x="44" y="66" width="78" height="16" rx="3"/><rect class="win" x="174" y="112" width="26" height="16" rx="3"/><path class="arc a" d="M44,28 L70,120"/><path class="arc a" d="M70,120 L174,120"/><path class="arc bad" d="M174,120 L200,74"/><circle class="pt ha" cx="44" cy="28" r="5.5"/><circle class="pt ha" cx="70" cy="120" r="5.5"/><circle class="pt ha" cx="174" cy="120" r="5.5"/><circle class="pt hbad" cx="200" cy="74" r="5.5"/><text class="sub" x="44" y="162">0</text><text class="sub" x="70" y="162">1</text><text class="sub" x="96" y="162">2</text><text class="sub" x="122" y="162">3</text><text class="sub" x="148" y="162">4</text><text class="sub" x="174" y="162">5</text><text class="sub" x="200" y="162">6</text><text class="sub" x="226" y="162">7</text><text class="sub" x="252" y="162">8</text><text class="sub" x="278" y="162">9</text><text class="sub" x="304" y="162">10</text></svg><p><code>[1, 0]</code>: espera por 1 até 5 e chega a 0 em 6, com a janela fechada desde 3</p></div>
+</div>
+<figcaption>Tempo na horizontal, lugar na vertical. As barras são as janelas: [0, 3] para o cliente 0 e [5, 6] para o cliente 1. Cada viagem dura 1, o serviço é instantâneo, e o depósito D abre em 0 e fecha em 10. É a rota <code>[0, 1]</code> do exemplo, com os tempos usados nos testes.</figcaption>
+</figure>
+<p>A ideia tem duas partes. Para saber se uma rota tem algum horário válido, basta testar um só: sair quando o depósito abre e nunca esperar além do necessário. Quem anda o mais cedo possível chega a cada cliente no máximo na mesma hora que qualquer outro plano, então, se esse horário falha, todos falham.</p>
+<p>A segunda parte leva os horários ao modelo inteiro. O início do serviço em <i>i</i> é uma variável <i>T<sub>i</sub></i>, e uma constante grande <i>M</i> desliga a restrição dos arcos não usados. Com <i>g<sub>i</sub></i> para o tempo de serviço e <i>t<sub>ij</sub></i> para o de viagem:</p>
+<div class="math">
+<p>rota <i>r</i> sem repetição: existe um horário válido para <i>r</i> ⇔ o horário mais cedo de <i>r</i> cumpre todas as janelas e o fechamento do depósito</p>
+<p class="nw"><i>T<sub>i</sub></i> + <i>g<sub>i</sub></i> + <i>t<sub>ij</sub></i> − <i>T<sub>j</sub></i> ≤ <i>M</i>(1 − <i>x<sub>ij</sub></i>), para todo <i>i</i> ≠ <i>j</i></p>
+<p>com demandas positivas e <i>M</i> suficiente: o modelo de cargas mais o de tempos tem solução com esses <i>x</i>, <i>s</i>, <i>f</i> ⇔ eles vêm de rotas viáveis em que toda rota cumpre os horários</p>
+</div>
+<p class="src">VrpLean/TimeWindows.lean, as definições</p>
+<pre tabindex="0"><code>structure Windows (V R : Type*) where
+  travel : V → V → R
+  out : V → R
+  back : V → R
+  service : V → R
+  ready : V → R
+  due : V → R
+  opens : R
+  closes : R</code></pre>
+<pre tabindex="0"><code>structure Windows.Serves (W : Windows V R) (T : V → R) (r : List V) : Prop where
+  window : ∀ i ∈ r, W.ready i ≤ T i ∧ T i ≤ W.due i
+  first : ∀ j t, r = j :: t → W.opens + W.out j ≤ T j
+  link : ∀ s i j t, r = s ++ i :: j :: t → T i + W.service i + W.travel i j ≤ T j
+  last : ∀ s i, r = s ++ [i] → T i + W.service i + W.back i ≤ W.closes</code></pre>
+<pre tabindex="0"><code>def Windows.OnTimeFrom (W : Windows V R) (i : V) (τ : R) : List V → Prop
+  | [] =&gt; τ + W.service i + W.back i ≤ W.closes
+  | j :: r =&gt;
+    max (W.ready j) (τ + W.service i + W.travel i j) ≤ W.due j ∧
+      W.OnTimeFrom j (max (W.ready j) (τ + W.service i + W.travel i j)) r</code></pre>
+<pre tabindex="0"><code>def Windows.OnTime (W : Windows V R) : List V → Prop
+  | [] =&gt; True
+  | j :: r =&gt; max (W.ready j) (W.opens + W.out j) ≤ W.due j ∧ W.OnTimeFrom j (max (W.ready j) (W.opens + W.out j)) r</code></pre>
+<pre tabindex="0"><code>structure Windows.TimeModel (W : Windows V R) (M : R) (x : V → V → R) (start finish T : V → R) : Prop where
+  window : ∀ i, W.ready i ≤ T i ∧ T i ≤ W.due i
+  first : ∀ j, W.opens + W.out j - T j ≤ M * (1 - start j)
+  link : ∀ i j, i ≠ j → T i + W.service i + W.travel i j - T j ≤ M * (1 - x i j)
+  last : ∀ i, T i + W.service i + W.back i - W.closes ≤ M * (1 - finish i)</code></pre>
+<pre tabindex="0"><code>structure Windows.LargeEnough (W : Windows V R) (M : R) : Prop where
+  first : ∀ j, W.opens + W.out j - W.ready j ≤ M
+  link : ∀ i j, i ≠ j → W.due i + W.service i + W.travel i j - W.ready j ≤ M
+  last : ∀ i, W.due i + W.service i + W.back i - W.closes ≤ M</code></pre>
+<p class="src">Os dois teoremas, só os enunciados</p>
+<pre tabindex="0"><code>theorem exists_serves_iff {W : Windows V R} {r : List V} (hn : r.Nodup) : (∃ T, W.Serves T r) ↔ W.OnTime r := by</code></pre>
+<pre tabindex="0"><code>theorem model_timeWindows_iff [Fintype V] {I : Instance V R} (hd : ∀ i, 0 &lt; I.demand i) {W : Windows V R} {M : R}
+    (hM : W.LargeEnough M) {x : V → V → R} {start finish : V → R} :
+    (∃ u T, I.Model x start finish u ∧ W.TimeModel M x start finish T) ↔
+      ∃ routes, I.Feasible routes ∧ (∀ r ∈ routes, W.OnTime r) ∧
+        x = arcs routes ∧ start = starts routes ∧ finish = finishes routes := by</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>travel : V → V → R</code>, <code>out : V → R</code> e <code>back : V → R</code> são os tempos de viagem entre clientes, do depósito até um cliente e de volta ao depósito.</li>
+<li><code>ready : V → R</code> e <code>due : V → R</code> são o começo e o fim da janela. <code>opens : R</code> e <code>closes : R</code> são o horário do depósito.</li>
+<li><code>def Windows.OnTimeFrom (W : Windows V R) (i : V) (τ : R) : List V → Prop</code> é uma função recursiva sobre o resto da rota: o serviço em <i>i</i> começa em τ, e ela confere se dali em diante tudo dá certo.</li>
+<li><code>| [] =&gt; τ + W.service i + W.back i ≤ W.closes</code> é o caso sem mais clientes: a volta ao depósito precisa caber no horário.</li>
+<li><code>max (W.ready j) (τ + W.service i + W.travel i j) ≤ W.due j</code> calcula o início mais cedo em <i>j</i>, que é a chegada ou a abertura da janela, o que vier depois, e compara com o fechamento.</li>
+<li><code>link : ∀ i j, i ≠ j → T i + W.service i + W.travel i j - T j ≤ M * (1 - x i j)</code> é a restrição com <i>M</i>. Com <i>x<sub>ij</sub></i> = 1 o lado direito é 0 e <i>j</i> só começa depois da chegada. Com <i>x<sub>ij</sub></i> = 0 sobra <i>M</i>.</li>
+<li><code>structure Windows.LargeEnough (W : Windows V R) (M : R) : Prop where</code> diz quanto <i>M</i> precisa ter: pelo menos o maior valor que o lado esquerdo atinge dentro das janelas. No exemplo, 7 basta: sair de 1 no instante 6, viajar 1 e comparar com a abertura de 0, em 0.</li>
+<li><code>(∃ T, W.Serves T r) ↔ W.OnTime r</code> é o primeiro teorema. <code>W.Serves T r</code> quer dizer “<i>T</i> é um horário válido para <i>r</i>”: cada atendimento começa dentro da janela (<code>window</code>), há tempo de sair do depósito até o primeiro cliente (<code>first</code>), de atender um cliente e ir ao seguinte (<code>link</code>) e de voltar antes de o depósito fechar (<code>last</code>). Por sua vez, <code>W.OnTime r</code> quer dizer “o horário mais cedo serve”. A hipótese <code>(hn : r.Nodup)</code> pede rota sem repetição, porque <i>T</i> guarda um só horário por cliente.</li>
+<li><code>(∃ u T, I.Model x start finish u ∧ W.TimeModel M x start finish T) ↔</code> é o lado do modelo no segundo teorema: cargas e tempos ao mesmo tempo.</li>
+<li><code>∃ routes, I.Feasible routes ∧ (∀ r ∈ routes, W.OnTime r) ∧</code> é o lado das rotas, com a condição de horário em cada uma.</li>
+</ul>
+<p>Os tempos não precisam ser positivos. Quem exclui os ciclos continua sendo a carga, com demandas positivas; as restrições de tempo só cuidam do horário.</p>
+<details>
+<summary>Demonstração completa</summary>
+<ol class="steps">
+<li><p>Se existe um horário válido <i>T</i>, o mais cedo também serve.</p>
+<p class="why">Por que vale: indução ao longo da rota, com a afirmação “o início mais cedo em <i>i</i> é no máximo <i>T<sub>i</sub></i>”. No cliente seguinte, a chegada mais cedo é no máximo a chegada pelo plano <i>T</i>, e a abertura da janela é a mesma. O máximo dos dois não passa de <i>T<sub>j</sub></i>, que está dentro da janela.</p>
+<p class="why">Para quê: trocar “existe algum horário” por uma conta que se faz uma vez.</p></li>
+<li><p>Se o mais cedo serve, existe um horário válido.</p>
+<p class="why">Por que vale: o próprio horário mais cedo é um. Como nenhum cliente se repete na rota, dá para guardar um valor <i>T<sub>i</sub></i> por cliente.</p>
+<p class="why">Para quê: fecha a equivalência para uma rota.</p></li>
+<li><p>Nos arcos de um conjunto de rotas, as restrições com <i>M</i> valem exatamente quando <i>T</i> é válido em cada rota.</p>
+<p class="why">Por que vale: em arco usado, o lado direito é 0 e a restrição é a do horário. Em arco não usado, o lado esquerdo é no máximo <i>M</i>, pela hipótese <code>LargeEnough</code> e pelas janelas.</p>
+<p class="why">Para quê: ligar o modelo inteiro às rotas.</p></li>
+<li><p>Juntar os horários das rotas em um só <i>T</i>.</p>
+<p class="why">Por que vale: cada cliente está em uma única rota; usa-se o horário dela.</p>
+<p class="why">Para quê: o modelo tem um só vetor <i>T</i> para todos os clientes.</p></li>
+<li><p>Combinar com o modelo de cargas.</p>
+<p class="why">Por que vale: a <a href="#model">seção 4d</a> já troca <i>x</i>, <i>s</i> e <i>f</i> por rotas viáveis; os itens 3 e 4 tratam dos horários dessas mesmas rotas.</p>
+<p class="why">Para quê: é o teorema <code>model_timeWindows_iff</code>.</p></li>
+</ol>
+</details>
+
+<h3 id="inter">Do problema clássico ao interplanetário</h3>
+<p>Os passos seguintes servem a um artigo em preparação sobre roteamento no espaço: uma frota sai de um corpo, como a Terra, visita outros corpos e volta. É um VRP com capacidade e janelas, com uma diferença: os corpos se movem, então o custo de ir de um a outro, medido em variação de velocidade, depende de quando se parte e de quanto dura a viagem. Como há infinitos instantes de partida, o artigo resolve uma versão mais permissiva, com o tempo dividido em intervalos, e usa o ótimo dela como limite inferior para o custo verdadeiro.</p>
+<p>As regras do problema real:</p>
+<ul>
+<li>cada nave fica parada ou faz uma viagem: sai do depósito, visita alvos distintos e volta;</li>
+<li>cada alvo é visitado por exatamente uma nave;</li>
+<li>a demanda dos alvos de uma viagem cabe na capacidade da nave;</li>
+<li>a nave chega a cada alvo dentro da janela dele, e a estadia fica entre um mínimo e um máximo;</li>
+<li>cada transferência dura entre um mínimo e um máximo e tem custo definido, que não passa de um teto;</li>
+<li>tudo acontece entre o instante 0 e o horizonte;</li>
+<li>os custos das transferências de uma nave cabem no orçamento dela;</li>
+<li>o objetivo é gastar o mínimo, somando os custos de todas as naves.</li>
+</ul>
+<p>A versão mais permissiva se chama relaxação. O que precisa de prova é que o limite inferior seja mesmo um limite. Três palavras novas bastam para acompanhar:</p>
+<ul>
+<li>Nave (<code>K</code>): o veículo. Aqui a frota é dada, ao contrário dos passos 4a a 4e.</li>
+<li>Alvo (<code>V</code>): o corpo a visitar, no papel do cliente. O corpo de partida é o depósito.</li>
+<li>Célula de tempo (<code>C</code>): um dos intervalos em que o tempo é dividido.</li>
+</ul>
+<div class="note"><p>O que é suposto, e não provado: o custo de cada viagem é uma função qualquer, e nenhuma mecânica orbital está formalizada. Que os preços usados na relaxação não passam dos custos reais, e que nenhuma ligação possível foi descartada, são hipóteses dos teoremas. Quem usa os teoremas precisa garanti-las por fora.</p></div>
+
+<h3 id="cells">4f. A rede de células e a forma das soluções <span class="src">(CellNetwork.lean)</span></h3>
+<p>O problema: com o tempo em células, uma solução deixa de ser uma lista de paradas e vira um conjunto de variáveis 0 ou 1. É preciso garantir que esse conjunto ainda descreve uma viagem.</p>
+<figure>
+<svg viewBox="0 0 320 198" role="img" aria-label="Caminho de uma nave por dois alvos e duas células"><rect class="band" x="44" y="8" width="130" height="166"/><text class="sub" x="109" y="20">célula 0</text><rect class="band" x="174" y="8" width="130" height="166"/><text class="sub" x="239" y="20">célula 1</text><path class="rail" d="M44,52 H304"/><text x="18" y="52">D</text><path class="rail" d="M44,98 H304"/><text x="18" y="98">0</text><path class="rail" d="M44,144 H304"/><text x="18" y="144">1</text><path class="arc a" d="M63.5,52 L92.8,98"/><path class="arc a" d="M92.8,98 L115.5,98"/><path class="arc a" d="M115.5,98 L148,144"/><path class="arc a" d="M148,144 L206.5,144"/><path class="arc a" d="M206.5,144 L265,52"/><circle class="pt ha" cx="63.5" cy="52" r="5.5"/><circle class="pt ha" cx="92.8" cy="98" r="5.5"/><circle class="pt ha" cx="115.5" cy="98" r="5.5"/><circle class="pt ha" cx="148" cy="144" r="5.5"/><circle class="pt ha" cx="206.5" cy="144" r="5.5"/><circle class="pt ha" cx="265" cy="52" r="5.5"/></svg>
+<figcaption>Uma nave, dois alvos (0 e 1) e duas células. Linhas inclinadas são transferências; linhas horizontais, estadias. A nave sai de D na célula 0, chega ao alvo 0 e parte dele na célula 0, chega ao alvo 1 na célula 0, parte dele na célula 1 e volta na célula 1. As posições dentro de cada célula são só do desenho: a rede não as vê.</figcaption>
+</figure>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Variável igual a 1</th><th scope="col">Leitura</th></tr></thead>
+<tbody>
+<tr><td><i>z</i>(D, 0 → alvo 0, 0)</td><td>transferência que parte de D na célula 0 e chega ao alvo 0 na célula 0</td></tr>
+<tr><td><i>w</i>(alvo 0; 0, 0)</td><td>estadia no alvo 0, da célula 0 à célula 0</td></tr>
+<tr><td><i>z</i>(alvo 0, 0 → alvo 1, 0)</td><td>transferência dentro da célula 0</td></tr>
+<tr><td><i>w</i>(alvo 1; 0, 1)</td><td>estadia no alvo 1, da célula 0 à célula 1</td></tr>
+<tr><td><i>z</i>(alvo 1, 1 → D, 1)</td><td>volta ao depósito na célula 1</td></tr>
+</tbody></table></div>
+<p>A ideia é reaproveitar o passo 4c. Lá, clientes ligados por arcos sem ciclo formavam rotas. Aqui, o papel de cliente é da visita: um alvo com a sua célula de chegada e a de partida. Uma visita vem depois de outra quando há uma transferência usada entre elas.</p>
+<p>As restrições têm os mesmos números que no artigo. Valem para cada nave <i>k</i>, exceto (R1), que soma todas as naves:</p>
+<div class="math">
+<p><i>z</i>, <i>w</i> ∈ {0, 1}, sem transferência de um corpo para ele mesmo</p>
+<p>(R1) cada alvo recebe exatamente uma chegada, contando todas as naves</p>
+<p>(R2) no máximo uma saída do depósito</p>
+<p>(R3) tantas voltas ao depósito quantas saídas</p>
+<p>(R4) chegadas ao alvo <i>j</i> na célula <i>c</i> = estadias em <i>j</i> que começam em <i>c</i></p>
+<p>(R5) estadias em <i>j</i> que terminam em <i>c</i>′ = partidas de <i>j</i> na célula <i>c</i>′</p>
+<p class="nw">(R8) <i>u<sub>i</sub></i> − <i>u<sub>j</sub></i> + (<i>n</i> + 1) <i>x<sub>ij</sub></i> ≤ <i>n</i>, para todo <i>i</i> ≠ <i>j</i></p>
+</div>
+<p>Em (R8), <i>x<sub>ij</sub></i> soma as transferências de <i>i</i> para <i>j</i> em todas as células. É a forma MTZ com <i>M</i> = <i>n</i> + 1 da <a href="#mtz">seção 4b</a>. (R6) e (R7), capacidade e orçamento de propelente, entram no passo 4g, porque a prova sobre a forma não precisa delas. O resultado, chamado no artigo de “Shape of solutions” (forma das soluções):</p>
+<div class="math"><p>se <i>z</i>, <i>w</i>, <i>u</i> cumprem essas restrições, cada nave não usa nada, ou usa exatamente os pares de um caminho que sai do depósito, visita cada alvo no máximo uma vez e volta ao depósito</p></div>
+<p class="src">VrpLean/CellNetwork.lean</p>
+<pre tabindex="0"><code>structure CellFlow [Fintype V] [Fintype C] [Fintype K] (z : K → Option V → C → Option V → C → R)
+    (w : K → V → C → C → R) (u : K → V → R) : Prop where
+  z_binary : ∀ k i c j c', z k i c j c' = 0 ∨ z k i c j c' = 1
+  w_binary : ∀ k j c c', w k j c c' = 0 ∨ w k j c c' = 1
+  no_loop : ∀ k i c c', z k i c i c' = 0
+  /-- (R1) -/
+  visit : ∀ j, ∑ k, ∑ c', ∑ i, ∑ c, z k i c (some j) c' = 1
+  /-- (R2) -/
+  launch : ∀ k, ∑ c, ∑ j, ∑ c', z k none c j c' ≤ 1
+  /-- (R3) -/
+  back : ∀ k, ∑ c', ∑ i, ∑ c, z k i c none c' = ∑ c, ∑ j, ∑ c', z k none c j c'
+  /-- (R4) -/
+  arrive : ∀ k j c, ∑ i, ∑ c₀, z k i c₀ (some j) c = ∑ c', w k j c c'
+  /-- (R5) -/
+  depart : ∀ k j c', ∑ c, w k j c c' = ∑ i, ∑ c₁, z k (some j) c' i c₁
+  /-- (R8) -/
+  mtz : ∀ k i j, i ≠ j →
+    u k i - u k j + (Fintype.card V + 1) * (∑ c, ∑ c', z k (some i) c (some j) c') ≤ Fintype.card V</code></pre>
+<pre tabindex="0"><code>structure IsPath (z : Option V → C → Option V → C → R) (w : V → C → C → R) (c₀ : C) (p : List (V × C × C)) (c₁ : C) :
+    Prop where
+  nonempty : p ≠ []
+  nodup : (p.map Prod.fst).Nodup
+  stay : ∀ j c c', w j c c' = 1 ↔ (j, c, c') ∈ p
+  transfer : ∀ i c j c', z (some i) c (some j) c' = 1 ↔ ∃ a b, [(i, a, c), (j, c', b)] &lt;:+: p
+  launch : ∀ c j c', z none c (some j) c' = 1 ↔ c = c₀ ∧ ∃ b t, p = (j, c', b) :: t
+  back : ∀ i c c', z (some i) c none c' = 1 ↔ c' = c₁ ∧ ∃ s a, p = s ++ [(i, a, c)]
+  no_direct : ∀ c c', z none c none c' = 0</code></pre>
+<pre tabindex="0"><code>theorem CellFlow.shape [Fintype V] [Fintype C] [Fintype K] {z : K → Option V → C → Option V → C → R}
+    {w : K → V → C → C → R} {u : K → V → R} (h : CellFlow z w u) (k : K) :
+    ((∀ i c j c', z k i c j c' = 0) ∧ ∀ j c c', w k j c c' = 0) ∨ ∃ c₀ p c₁, IsPath (z k) (w k) c₀ p c₁ := by</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>(z : K → Option V → C → Option V → C → R)</code> é a transferência: <code>z k i c j c'</code> vale 1 se a nave <i>k</i> parte de <i>i</i> na célula <i>c</i> e chega a <i>j</i> na célula <i>c</i>′. <code>Option V</code> é “um alvo ou nada”: <code>none</code> é o depósito e <code>some j</code> é o alvo <i>j</i>.</li>
+<li><code>(w : K → V → C → C → R)</code> é a estadia no alvo, da célula de chegada à de partida.</li>
+<li><code>no_loop : ∀ k i c c', z k i c i c' = 0</code> proíbe transferência de um corpo para ele mesmo, inclusive do depósito para o depósito.</li>
+<li><code>visit : ∀ j, ∑ k, ∑ c', ∑ i, ∑ c, z k i c (some j) c' = 1</code> é (R1). As somas aninhadas percorrem naves, células de chegada, origens e células de partida.</li>
+<li><code>launch : ∀ k, ∑ c, ∑ j, ∑ c', z k none c j c' ≤ 1</code> é (R2), e <code>back : ∀ k, ∑ c', ∑ i, ∑ c, z k i c none c' = ∑ c, ∑ j, ∑ c', z k none c j c'</code> é (R3).</li>
+<li><code>arrive : ∀ k j c, ∑ i, ∑ c₀, z k i c₀ (some j) c = ∑ c', w k j c c'</code> é (R4), e <code>depart : ∀ k j c', ∑ c, w k j c c' = ∑ i, ∑ c₁, z k (some j) c' i c₁</code> é (R5).</li>
+<li><code>mtz : ∀ k i j, i ≠ j →</code> abre (R8), cuja desigualdade está na linha seguinte.</li>
+<li><code>(c₀ : C) (p : List (V × C × C)) (c₁ : C)</code> descreve um caminho em <code>IsPath</code>: célula de saída, lista de visitas em ordem e célula de volta. Uma visita é um trio (alvo, chegada, partida).</li>
+<li><code>nodup : (p.map Prod.fst).Nodup</code> pega o primeiro item de cada trio, o alvo, e proíbe repetição.</li>
+<li><code>stay : ∀ j c c', w j c c' = 1 ↔ (j, c, c') ∈ p</code> diz que as estadias usadas são as visitas da lista, nem mais nem menos.</li>
+<li><code>transfer : ∀ i c j c', z (some i) c (some j) c' = 1 ↔ ∃ a b, [(i, a, c), (j, c', b)] &lt;:+: p</code> diz que há transferência entre dois alvos exatamente quando as visitas são vizinhas na lista.</li>
+<li><code>launch : ∀ c j c', z none c (some j) c' = 1 ↔ c = c₀ ∧ ∃ b t, p = (j, c', b) :: t</code> liga o depósito à primeira visita, e <code>back : ∀ i c c', z (some i) c none c' = 1 ↔ c' = c₁ ∧ ∃ s a, p = s ++ [(i, a, c)]</code> liga a última ao depósito.</li>
+<li><code>no_direct : ∀ c c', z none c none c' = 0</code> diz que não há ligação direta do depósito a ele mesmo. A <a href="#evolucao">seção 7</a> conta por que essa linha existe.</li>
+<li><code>∃ c₀ p c₁, IsPath (z k) (w k) c₀ p c₁</code> é o segundo caso do teorema: existe um caminho que explica tudo o que a nave usa. O primeiro caso, antes do <code>∨</code>, é a nave parada.</li>
+</ul>
+<details>
+<summary>Demonstração completa</summary>
+<ol class="steps">
+<li><p>Cada nave fica em cada alvo no máximo uma vez.</p>
+<p class="why">Por que vale: por (R1) há uma só chegada ao alvo, somadas todas as naves, e por (R4) o número de estadias é igual ao de chegadas.</p>
+<p class="why">Para quê: uma visita fica determinada pelo alvo.</p></li>
+<li><p>Cada visita tem no máximo uma sucessora e uma predecessora.</p>
+<p class="why">Por que vale: por (R5), as partidas de um alvo em uma célula são tantas quantas as estadias que terminam ali, no máximo uma. Por (R4), o mesmo com as chegadas.</p>
+<p class="why">Para quê: são duas hipóteses de <code>exists_routes</code>.</p></li>
+<li><p>Não há ciclo de visitas.</p>
+<p class="why">Por que vale: por (R8), uma transferência usada de <i>i</i> para <i>j</i> obriga <i>u<sub>i</sub></i> &lt; <i>u<sub>j</sub></i>. Em um ciclo, <i>u</i> seria menor que ele mesmo.</p>
+<p class="why">Para quê: é a terceira hipótese.</p></li>
+<li><p>Aplicar <code>exists_routes</code> às visitas e obter uma lista de rotas de visitas.</p>
+<p class="why">Por que vale: o teorema não fala de clientes, e sim de um conjunto finito com uma relação. As visitas usadas são um conjunto finito.</p>
+<p class="why">Para quê: toda visita está em alguma rota. Falta mostrar que há no máximo uma rota.</p></li>
+<li><p>A primeira visita de cada rota vem do depósito.</p>
+<p class="why">Por que vale: por (R4) alguém chega a ela. Se a chegada viesse de outro alvo, haveria nele uma estadia, por (R5), e ela seria uma visita anterior na rota.</p>
+<p class="why">Para quê: contar rotas pelas saídas do depósito.</p></li>
+<li><p>Há no máximo uma rota.</p>
+<p class="why">Por que vale: duas rotas teriam duas primeiras visitas diferentes, com duas saídas do depósito, e (R2) permite uma.</p>
+<p class="why">Para quê: obter um caminho só. A última visita volta ao depósito pelo argumento simétrico, e por (R3) a volta é única.</p></li>
+<li><p>Se não há rota nenhuma, a nave não usa nada.</p>
+<p class="why">Por que vale: sem visitas não há estadias. Uma transferência que toca um alvo exigiria uma estadia nele, e a do depósito para o depósito é proibida.</p>
+<p class="why">Para quê: é o outro caso do teorema.</p></li>
+</ol>
+</details>
+
+<h3 id="valid">4g. O limite inferior é válido <span class="src">(Validity.lean, BoxCosts.lean)</span></h3>
+<p>O problema: um solver resolve a relaxação e devolve um número β. Para dizer “nenhuma solução real custa menos que β”, é preciso que toda viagem real apareça na relaxação com custo igual ou menor.</p>
+<figure>
+<svg viewBox="0 0 320 152" role="img" aria-label="Nave sai em 0, chega em 1, parte em 2 e volta em 3; custos 1 e 3"><rect class="band" x="44" y="8" width="130" height="120"/><text class="sub" x="109" y="20">célula 0</text><rect class="band" x="174" y="8" width="130" height="120"/><text class="sub" x="239" y="20">célula 1</text><path class="rail" d="M44,52 H304"/><text x="18" y="52">D</text><path class="rail" d="M44,98 H304"/><text x="18" y="98">0</text><path class="arc a" d="M44,52 L109,98"/><path class="arc a" d="M109,98 L174,98"/><path class="arc a" d="M174,98 L239,52"/><circle class="pt ha" cx="44" cy="52" r="5.5"/><circle class="pt ha" cx="109" cy="98" r="5.5"/><circle class="pt ha" cx="174" cy="98" r="5.5"/><circle class="pt ha" cx="239" cy="52" r="5.5"/><text class="sub" x="44" y="140">0</text><text class="sub" x="109" y="140">1</text><text class="sub" x="174" y="140">2</text><text class="sub" x="239" y="140">3</text><text class="sub" x="304" y="140">4</text><text class="sub" x="112.2" y="70.4">custo 1</text><text class="sub" x="242.2" y="77.3">custo 3</text></svg>
+<figcaption>Uma nave e um alvo. A nave sai em 0, chega em 1, parte em 2 e volta em 3. Regras deste exemplo, que está nos testes: o horizonte vai de 0 a 4, uma transferência dura de 1 a 2, a estadia no alvo é de pelo menos 1, o alvo aceita chegadas de 0 a 4, e uma transferência custa o instante da partida mais 1. A ida custa 1, a volta custa 3, total 4. Não há viagem mais barata: a ida custa pelo menos 1; a chegada mais cedo é em 1, a estadia só permite partir de 2 em diante, e a volta custa pelo menos 3. O preço de cada célula usa a hora em que ela abre: 1 na primeira e 3 na segunda.</figcaption>
+</figure>
+<p>O instante 2 está na fronteira e pertence às duas células. Conforme a escolhida, a volta sai por 1 ou por 3, e a viagem inteira por 2 ou por 4. Nos dois casos, não passa do custo real, 4.</p>
+<p>A ideia é uma tradução. Escolhe-se uma célula para cada instante, troca-se cada instante da viagem pela sua célula, e a viagem vira pares da rede. Como cada par tem um preço que não supera nenhum custo real compatível com ele, a soma dos preços não supera o custo da viagem.</p>
+<p>O enunciado supõe horizonte e duração mínima não negativos, e as duas hipóteses sobre as células, que cobrem todo o horizonte: descartes seguros e preços que não passam dos custos.</p>
+<div class="math">
+<p>toda solução real, de custo <i>S</i>, corresponde a uma solução da relaxação cujo preço total é no máximo <i>S</i></p>
+<p>então, se β é menor ou igual ao preço de toda solução da relaxação, β ≤ <i>S</i> para toda solução real</p>
+<p>e, se a relaxação não tem solução, o problema real também não tem</p>
+</div>
+<p class="src">VrpLean/Validity.lean, as células e as duas hipóteses</p>
+<pre tabindex="0"><code>structure Cells (C : Type*) (P : Mission V K R) where
+  lower : C → R
+  upper : C → R
+  cover : ∀ t, 0 ≤ t → t ≤ P.horizon → ∃ c, lower c ≤ t ∧ t ≤ upper c
+  kept : Option V → C → Option V → C → Prop
+  price : Option V → C → Option V → C → R
+  /-- A pair is dropped only if no allowed transfer uses it. -/
+  safe_drop : ∀ i c j c' t t', i ≠ j → lower c ≤ t → t ≤ upper c → lower c' ≤ t' → t' ≤ upper c' →
+    P.Leg i j t t' → kept i c j c'
+  /-- The price of a pair is at most the cost of any allowed transfer that uses it. -/
+  price_le : ∀ i c j c' t t', kept i c j c' → lower c ≤ t → t ≤ upper c → lower c' ≤ t' → t' ≤ upper c' →
+    P.Leg i j t t' → price i c j c' ≤ P.cost i j t (t' - t)</code></pre>
+<p class="src">Os três teoremas; do primeiro e do último, só o enunciado</p>
+<pre tabindex="0"><code>theorem Mission.Solution.relax [Fintype V] [Fintype C] [Fintype K] {P : Mission V K R} (hT : 0 ≤ P.horizon)
+    (hd : 0 ≤ P.durationMin) (N : Cells C P) (S : P.Solution) :
+    ∃ z w u, CellRelaxation N z w u ∧ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c' ≤ S.cost := by</code></pre>
+<pre tabindex="0"><code>theorem Mission.bound_le [Fintype V] [Fintype C] [Fintype K] {P : Mission V K R} (hT : 0 ≤ P.horizon)
+    (hd : 0 ≤ P.durationMin) (N : Cells C P) {β : R}
+    (hβ : ∀ z w u, CellRelaxation N z w u → β ≤ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c')
+    (S : P.Solution) : β ≤ S.cost := by
+  obtain ⟨z, w, u, h, hle⟩ := S.relax hT hd N
+  exact (hβ z w u h).trans hle</code></pre>
+<pre tabindex="0"><code>theorem Mission.isEmpty_solution [Fintype V] [Fintype C] [Fintype K] {P : Mission V K R} (hT : 0 ≤ P.horizon)
+    (hd : 0 ≤ P.durationMin) (N : Cells C P) (hN : ∀ z w u, ¬ CellRelaxation N z w u) : IsEmpty P.Solution :=</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>(P : Mission V K R)</code> é o problema em tempo contínuo: custos, demandas, capacidades, orçamentos, janelas, limites de estadia, horizonte e durações.</li>
+<li><code>cover : ∀ t, 0 ≤ t → t ≤ P.horizon → ∃ c, lower c ≤ t ∧ t ≤ upper c</code> exige que todo instante esteja em alguma célula.</li>
+<li><code>kept : Option V → C → Option V → C → Prop</code> diz quais ligações ficaram na rede. <code>price : Option V → C → Option V → C → R</code> é o preço de cada uma.</li>
+<li><code>safe_drop : ∀ i c j c' t t', i ≠ j →</code> abre a primeira hipótese: se alguma transferência permitida cabe naquelas duas células, a ligação tem de ficar.</li>
+<li><code>price_le : ∀ i c j c' t t', kept i c j c' →</code> abre a segunda: o preço da ligação é no máximo o custo de qualquer transferência permitida que caiba nela. <code>P.Leg i j t t'</code> quer dizer “partir de <i>i</i> em <i>t</i> e chegar a <i>j</i> em <i>t</i>′ é permitido”.</li>
+<li><code>(hT : 0 ≤ P.horizon) (hd : 0 ≤ P.durationMin)</code> são as hipóteses de horizonte e duração não negativos. A primeira garante que existe ao menos uma célula, a do instante 0. A segunda garante que nenhuma transferência chega antes de partir, e por isso todo instante da viagem fica dentro do horizonte.</li>
+<li><code>(S : P.Solution)</code> é uma solução real, e <code>S.cost</code> é o custo dela.</li>
+<li><code>∃ z w u, CellRelaxation N z w u ∧ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c' ≤ S.cost</code> é a tradução: existe uma solução da relaxação com preço total no máximo igual ao custo real.</li>
+<li><code>(hβ : ∀ z w u, CellRelaxation N z w u → β ≤ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c')</code> diz que β é limite inferior da relaxação. É o que se espera receber do solver, e aqui entra como hipótese.</li>
+<li><code>exact (hβ z w u h).trans hle</code> encadeia β ≤ preço e preço ≤ custo.</li>
+<li><code>IsEmpty P.Solution</code> diz que o tipo das soluções não tem elemento: o problema é inviável.</li>
+</ul>
+<p>O artigo escreve as duas hipóteses de outro jeito, com os nomes (V1) e (V2). Para cada par de células, ele olha a caixa: o conjunto de todas as partidas e durações que ligam uma célula à outra. (V1) pede que o preço não passe do custo em nenhum ponto da caixa. (V2) só deixa descartar a ligação se nenhum ponto da caixa tiver custo definido e dentro do teto do problema, o maior custo que uma única transferência pode ter. O arquivo <code>BoxCosts.lean</code> escreve essas condições em Lean e mostra, em <code>Cells.ofBoxes</code>, que delas saem as duas hipóteses de <code>Cells</code>. Continuam sendo hipóteses; o que se ganha é que são as mesmas do artigo.</p>
+<details>
+<summary>As definições do problema real e da relaxação</summary>
+<pre tabindex="0"><code>structure Mission (V K R : Type*) where
+  admissible : Option V → Option V → R → R → Prop
+  cost : Option V → Option V → R → R → R
+  demand : V → R
+  capacity : K → R
+  budget : K → WithTop R
+  ready : V → R
+  due : V → R
+  stayMin : V → R
+  stayMax : V → WithTop R
+  horizon : R
+  durationMin : R
+  durationMax : R</code></pre>
+<pre tabindex="0"><code>structure Leg (P : Mission V K R) (i j : Option V) (t t' : R) : Prop where
+  start_nonneg : 0 ≤ t
+  le_horizon : t' ≤ P.horizon
+  durationMin_le : P.durationMin ≤ t' - t
+  le_durationMax : t' - t ≤ P.durationMax
+  admissible : P.admissible i j t (t' - t)</code></pre>
+<pre tabindex="0"><code>structure Stay (P : Mission V K R) (j : V) (θ σ : R) : Prop where
+  arrival_nonneg : 0 ≤ θ
+  le_horizon : θ ≤ P.horizon
+  ready_le : P.ready j ≤ θ
+  le_due : θ ≤ P.due j
+  stayMin_le : θ + P.stayMin j ≤ σ
+  le_stayMax : ((σ - θ : R) : WithTop R) ≤ P.stayMax j</code></pre>
+<pre tabindex="0"><code>def ValidFrom (P : Mission V K R) (i : Option V) (t : R) : List (V × R × R) → R → Prop
+  | [], e =&gt; P.Leg i none t e
+  | (v, θ, σ) :: p, e =&gt; P.Leg i (some v) t θ ∧ P.Stay v θ σ ∧ P.ValidFrom (some v) σ p e</code></pre>
+<pre tabindex="0"><code>def costFrom (P : Mission V K R) (i : Option V) (t : R) : List (V × R × R) → R → R
+  | [], e =&gt; P.cost i none t (e - t)
+  | (v, θ, σ) :: p, e =&gt; P.cost i (some v) t (θ - t) + P.costFrom (some v) σ p e</code></pre>
+<pre tabindex="0"><code>def tripCost (P : Mission V K R) (t : R) (p : List (V × R × R)) (e : R) : R :=
+  match p with
+  | [] =&gt; 0
+  | s :: p =&gt; P.costFrom none t (s :: p) e</code></pre>
+<pre tabindex="0"><code>structure Solution (P : Mission V K R) where
+  launch : K → R
+  stops : K → List (V × R × R)
+  finish : K → R
+  valid : ∀ k, stops k ≠ [] → P.ValidFrom none (launch k) (stops k) (finish k)
+  nodup : ∀ k, ((stops k).map Prod.fst).Nodup
+  assigned : ∀ j, ∃! k, j ∈ (stops k).map Prod.fst
+  capacity : ∀ k, (((stops k).map Prod.fst).map P.demand).sum ≤ P.capacity k
+  budget : ∀ k, (P.tripCost (launch k) (stops k) (finish k) : WithTop R) ≤ P.budget k</code></pre>
+<pre tabindex="0"><code>def Solution.cost [Fintype K] {P : Mission V K R} (S : P.Solution) : R :=
+  ∑ k, P.tripCost (S.launch k) (S.stops k) (S.finish k)</code></pre>
+<pre tabindex="0"><code>structure CellRelaxation [Fintype V] [Fintype C] [Fintype K] {P : Mission V K R} (N : Cells C P)
+    (z : K → Option V → C → Option V → C → R) (w : K → V → C → C → R) (u : K → V → R) : Prop
+    extends CellFlow z w u where
+  kept : ∀ k i c j c', z k i c j c' = 1 → N.kept i c j c'
+  stay : ∀ k j c c', w k j c c' = 1 →
+    ∃ θ σ, N.lower c ≤ θ ∧ θ ≤ N.upper c ∧ N.lower c' ≤ σ ∧ σ ≤ N.upper c' ∧ P.Stay j θ σ
+  /-- (R6) -/
+  capacity : ∀ k, ∑ j, P.demand j * ∑ c', ∑ i, ∑ c, z k i c (some j) c' ≤ P.capacity k
+  /-- (R7) -/
+  budget : ∀ k, ((∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c' : R) : WithTop R) ≤ P.budget k
+  one_le : ∀ k i, 1 ≤ u k i
+  le_card : ∀ k i, u k i ≤ Fintype.card V</code></pre>
+<ul class="read">
+<li><code>cost : Option V → Option V → R → R → R</code> recebe origem, destino, partida e duração. Nada mais se supõe sobre essa função, nem que ela seja positiva.</li>
+<li><code>budget : K → WithTop R</code> é o orçamento de cada nave. <code>WithTop R</code> são os números de <code>R</code> mais o infinito, para permitir “sem limite”.</li>
+<li><code>stops : K → List (V × R × R)</code> dá a cada nave a lista de paradas: alvo, chegada e partida.</li>
+<li><code>valid : ∀ k, stops k ≠ [] → P.ValidFrom none (launch k) (stops k) (finish k)</code> exige que, para nave que viaja, cada transferência e cada estadia sejam permitidas.</li>
+<li><code>P.Leg i (some v) t θ ∧ P.Stay v θ σ ∧ P.ValidFrom (some v) σ p e</code> é a regra de <code>ValidFrom</code> para uma parada: a transferência até o alvo <i>v</i> é permitida, a estadia nele também, e o resto da viagem vale a partir de <i>v</i>. Sem mais paradas, resta conferir a volta ao depósito.</li>
+<li><code>P.cost i (some v) t (θ - t) + P.costFrom (some v) σ p e</code> soma do mesmo jeito: o custo desta transferência mais o do resto. <code>tripCost</code> dá zero à nave parada, e <code>Solution.cost</code> soma as naves.</li>
+<li><code>assigned : ∀ j, ∃! k, j ∈ (stops k).map Prod.fst</code> diz que cada alvo está em exatamente uma nave. O símbolo <code>∃!</code> é “existe um único”.</li>
+<li><code>extends CellFlow z w u where</code> faz a relaxação herdar todas as restrições do passo 4f e acrescentar as que seguem.</li>
+<li><code>kept : ∀ k i c j c', z k i c j c' = 1 → N.kept i c j c'</code> só permite usar ligações que ficaram na rede. O campo <code>stay : ∀ k j c c', w k j c c' = 1 →</code> pede que, em cada estadia usada, caibam uma chegada e uma partida permitidas.</li>
+<li><code>capacity : ∀ k, ∑ j, P.demand j * ∑ c', ∑ i, ∑ c, z k i c (some j) c' ≤ P.capacity k</code> é (R6): a demanda dos alvos visitados cabe na nave. O <code>budget</code> dessa estrutura é (R7): os preços usados cabem no orçamento.</li>
+</ul>
+</details>
+<details>
+<summary>Demonstração completa</summary>
+<ol class="steps">
+<li><p>Escolher, para cada instante do horizonte, uma célula que o contém.</p>
+<p class="why">Por que vale: as células cobrem o horizonte, e todo instante da viagem está nele, porque as durações não são negativas. Na fronteira entre duas, qualquer uma serve.</p>
+<p class="why">Para quê: a tradução precisa ser uma função, com uma resposta por instante.</p></li>
+<li><p>Trocar cada transferência e cada estadia da viagem pelas células dos seus instantes, e pôr 1 nos pares que aparecem.</p>
+<p class="why">Por que vale: nenhum par aparece duas vezes, porque os alvos não se repetem e há uma só volta ao depósito. As variáveis ficam 0 ou 1.</p>
+<p class="why">Para quê: ter um candidato <i>z</i>, <i>w</i>.</p></li>
+<li><p>Conferir (R1) a (R6).</p>
+<p class="why">Por que vale: cada alvo está em uma só nave, uma vez, o que dá (R1). Cada parada tem uma chegada e uma partida, o que dá (R4) e (R5). Uma viagem não vazia tem uma saída e uma volta, e uma vazia não tem nenhuma, o que dá (R2) e (R3). A capacidade é a mesma soma de demandas, o que dá (R6).</p>
+<p class="why">Para quê: são as restrições de forma e de capacidade.</p></li>
+<li><p>Tomar como <i>u</i> a posição do alvo na viagem, a partir de 1, e conferir (R8).</p>
+<p class="why">Por que vale: entre alvos consecutivos a posição sobe 1, e a restrição vale com igualdade. Sem transferência, a diferença entre números de 1 a <i>n</i> não passa de <i>n</i>. Alvos fora da viagem recebem o tamanho da lista mais 1, que também não passa de <i>n</i>, porque a lista não os contém.</p>
+<p class="why">Para quê: é a construção do passo 4b, agora por nave.</p></li>
+<li><p>Conferir que as ligações usadas ficaram na rede e que as estadias usadas são permitidas.</p>
+<p class="why">Por que vale: a transferência real é permitida e cabe nas duas células; a hipótese <code>safe_drop</code> proíbe descartar a ligação. Nas estadias usadas, a chegada e a partida reais são permitidas e cabem nas duas células.</p>
+<p class="why">Para quê: sem isso, uma viagem real poderia não ter tradução.</p></li>
+<li><p>Comparar os preços com os custos, e conferir (R7).</p>
+<p class="why">Por que vale: pela hipótese <code>price_le</code>, cada preço é no máximo o custo da transferência. Somando, o preço da viagem é no máximo o seu custo, que cabe no orçamento.</p>
+<p class="why">Para quê: completa a relaxação e dá a desigualdade do teorema.</p></li>
+<li><p>Tirar as duas consequências.</p>
+<p class="why">Por que vale: β não passa do preço da tradução, que não passa do custo real. E, se houvesse solução real, haveria tradução; sem solução da relaxação, não há solução real.</p>
+<p class="why">Para quê: são <code>bound_le</code> e <code>isEmpty_solution</code>, o que o artigo usa.</p></li>
+</ol>
+</details>
+
+<h3 id="refine">4h. O ótimo da relaxação não diminui com células menores <span class="src">(Refinement.lean)</span></h3>
+<p>O problema: se o limite inferior não satisfaz, a saída natural é dividir o tempo em células menores e resolver de novo. Convém saber que o ótimo da nova relaxação não fica abaixo do anterior.</p>
+<figure>
+<div class="grid">
+<div><svg viewBox="0 0 320 152" role="img" aria-label="A mesma viagem com uma única célula de 0 a 4"><rect class="band" x="44" y="8" width="260" height="120"/><text class="sub" x="174" y="20">célula 0</text><path class="rail" d="M44,52 H304"/><text x="18" y="52">D</text><path class="rail" d="M44,98 H304"/><text x="18" y="98">0</text><path class="arc a" d="M44,52 L109,98"/><path class="arc a" d="M109,98 L174,98"/><path class="arc a" d="M174,98 L239,52"/><circle class="pt ha" cx="44" cy="52" r="5.5"/><circle class="pt ha" cx="109" cy="98" r="5.5"/><circle class="pt ha" cx="174" cy="98" r="5.5"/><circle class="pt ha" cx="239" cy="52" r="5.5"/><text class="sub" x="44" y="140">0</text><text class="sub" x="109" y="140">1</text><text class="sub" x="174" y="140">2</text><text class="sub" x="239" y="140">3</text><text class="sub" x="304" y="140">4</text></svg><p>uma célula, [0, 4]<br>toda transferência a preço 1</p></div>
+<div><svg viewBox="0 0 320 152" role="img" aria-label="Nave sai em 0, chega em 1, parte em 2 e volta em 3; custos 1 e 3"><rect class="band" x="44" y="8" width="130" height="120"/><text class="sub" x="109" y="20">célula 0</text><rect class="band" x="174" y="8" width="130" height="120"/><text class="sub" x="239" y="20">célula 1</text><path class="rail" d="M44,52 H304"/><text x="18" y="52">D</text><path class="rail" d="M44,98 H304"/><text x="18" y="98">0</text><path class="arc a" d="M44,52 L109,98"/><path class="arc a" d="M109,98 L174,98"/><path class="arc a" d="M174,98 L239,52"/><circle class="pt ha" cx="44" cy="52" r="5.5"/><circle class="pt ha" cx="109" cy="98" r="5.5"/><circle class="pt ha" cx="174" cy="98" r="5.5"/><circle class="pt ha" cx="239" cy="52" r="5.5"/><text class="sub" x="44" y="140">0</text><text class="sub" x="109" y="140">1</text><text class="sub" x="174" y="140">2</text><text class="sub" x="239" y="140">3</text><text class="sub" x="304" y="140">4</text><text class="sub" x="112.2" y="70.4">custo 1</text><text class="sub" x="242.2" y="77.3">custo 3</text></svg><p>duas células, [0, 2] e [2, 4]<br>preços 1 e 3</p></div>
+</div>
+<figcaption>A mesma viagem nas duas divisões. Cada célula da direita cabe na da esquerda, e nenhum preço diminuiu.</figcaption>
+</figure>
+<p>A ideia é desfazer a divisão. Cada célula pequena tem uma célula mãe, a grande que a contém. Troca-se cada célula pequena pela mãe em uma solução da rede fina, e o resultado é uma solução da rede grossa, com preço igual ou menor. O raciocínio é o do passo 4g, agora entre duas relaxações.</p>
+<p>O enunciado tem hipóteses: cada célula nova cabe na sua mãe, ligação descartada continua descartada nas filhas, e o preço da filha é pelo menos o da mãe.</p>
+<div class="math"><p>nessas condições, todo limite inferior da relaxação grossa é também limite inferior da relaxação fina, e, se a grossa não tem solução, a fina também não tem</p></div>
+<p class="src">VrpLean/Refinement.lean</p>
+<pre tabindex="0"><code>structure Refines {P : Mission V K R} (N' : Cells C' P) (N : Cells C P) (parent : C' → C) : Prop where
+  lower_le : ∀ e, N.lower (parent e) ≤ N'.lower e
+  le_upper : ∀ e, N'.upper e ≤ N.upper (parent e)
+  /-- A child of a dropped pair is dropped. -/
+  kept : ∀ i e j e', N'.kept i e j e' → N.kept i (parent e) j (parent e')
+  /-- A child costs at least as much as its parent. -/
+  price_le : ∀ i e j e', N'.kept i e j e' → N.price i (parent e) j (parent e') ≤ N'.price i e j e'</code></pre>
+<pre tabindex="0"><code>theorem Refines.bound_le [Fintype V] [Fintype C] [Fintype C'] [Fintype K] {P : Mission V K R}
+    {N' : Cells C' P} {N : Cells C P} {π : C' → C} (hπ : Refines N' N π) {β : R}
+    (hβ : ∀ z w u, CellRelaxation N z w u → β ≤ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N.price i c j c' * z k i c j c')
+    {z : K → Option V → C' → Option V → C' → R} {w : K → V → C' → C' → R} {u : K → V → R}
+    (h : CellRelaxation N' z w u) : β ≤ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N'.price i c j c' * z k i c j c' := by</code></pre>
+<pre tabindex="0"><code>theorem Refines.infeasible [Fintype V] [Fintype C] [Fintype C'] [Fintype K] {P : Mission V K R}
+    {N' : Cells C' P} {N : Cells C P} {π : C' → C} (hπ : Refines N' N π)
+    (hN : ∀ z w u, ¬ CellRelaxation N z w u) : ∀ z w u, ¬ CellRelaxation N' z w u := fun _ _ u h =&gt; by</code></pre>
+<h4>Leitura linha a linha</h4>
+<ul class="read">
+<li><code>(N' : Cells C' P) (N : Cells C P) (parent : C' → C)</code> são a rede fina, a rede grossa e a função que leva cada célula à sua mãe.</li>
+<li><code>lower_le : ∀ e, N.lower (parent e) ≤ N'.lower e</code> e <code>le_upper : ∀ e, N'.upper e ≤ N.upper (parent e)</code> dizem que a célula <i>e</i> cabe na mãe.</li>
+<li><code>kept : ∀ i e j e', N'.kept i e j e' → N.kept i (parent e) j (parent e')</code> diz que, se a ligação entre filhas ficou, a das mães também tinha ficado.</li>
+<li><code>price_le : ∀ i e j e', N'.kept i e j e' → N.price i (parent e) j (parent e') ≤ N'.price i e j e'</code> diz que o preço não cai ao dividir.</li>
+<li><code>(hπ : Refines N' N π)</code> junta as quatro condições em uma hipótese.</li>
+<li><code>(h : CellRelaxation N' z w u) : β ≤ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N'.price i c j c' * z k i c j c'</code> conclui: para qualquer solução da rede fina, β não passa do preço dela.</li>
+<li><code>(hN : ∀ z w u, ¬ CellRelaxation N z w u) : ∀ z w u, ¬ CellRelaxation N' z w u</code> é a parte da inviabilidade.</li>
+</ul>
+<p>E se a divisão nova não cumprir as condições? Dá para consertá-la. A definição <code>Cells.refine</code> descarta toda ligação filha de uma descartada e troca cada preço pelo maior entre o seu e o da mãe. O resultado ainda tem descartes seguros e preços que não passam dos custos, e o teorema <code>Cells.refines_refine</code> prova que ele cumpre as quatro condições. As duas linhas do conserto:</p>
+<ul class="read">
+<li><code>kept i e j e' := N'.kept i e j e' ∧ N.kept i (π e) j (π e')</code> fica o que as duas redes mantêm; π é a função que leva à mãe.</li>
+<li><code>price i e j e' := max (N'.price i e j e') (N.price i (π e) j (π e'))</code> fica o maior dos dois preços.</li>
+</ul>
+<div class="note"><p>O teorema compara ótimos, não números devolvidos por um solver. Um solver interrompido antes do fim, nas células menores, pode devolver um número mais baixo. O teorema também não promete aumento: no exemplo da figura, uma conta à mão dá ótimo 2 nas duas relaxações, enquanto a melhor viagem real custa 4. Que o ótimo da relaxação converge quando as células encolhem é outro teorema, com hipóteses próprias, ainda não provado em Lean. No artigo, o limite pode ficar abaixo do ótimo real.</p></div>
+<details>
+<summary>Demonstração completa</summary>
+<ol class="steps">
+<li><p>Definir a variável de cada par de células mães como a soma das variáveis dos pares de filhas.</p>
+<p class="why">Por que vale: cada célula fina tem uma só mãe, então cada par fino entra em uma única soma.</p>
+<p class="why">Para quê: construir uma solução candidata na rede grossa.</p></li>
+<li><p>Mostrar que essas somas são 0 ou 1.</p>
+<p class="why">Por que vale: uma nave usa no máximo um par entre dois corpos dados. Se o destino é um alvo, (R1) permite uma chegada; se é o depósito, (R2) e (R3) permitem uma volta. As estadias em um alvo também são no máximo uma.</p>
+<p class="why">Para quê: a rede grossa exige variáveis binárias.</p></li>
+<li><p>Conferir as restrições.</p>
+<p class="why">Por que vale: somar sobre células grossas dá o mesmo total que somar sobre as finas, então (R1) a (R6) e (R8) se mantêm, com o mesmo <i>u</i>. As ligações usadas ficaram na rede pela condição <code>kept</code>, e as estadias cabem porque as filhas cabem nas mães.</p>
+<p class="why">Para quê: o candidato é uma solução, faltando o orçamento.</p></li>
+<li><p>Comparar os preços.</p>
+<p class="why">Por que vale: a condição <code>price_le</code> diz que cada par usado custa na mãe no máximo o que custa na filha.</p>
+<p class="why">Para quê: dá o orçamento (R7) e a desigualdade entre os totais.</p></li>
+<li><p>Concluir as duas partes do enunciado.</p>
+<p class="why">Por que vale: β não passa do preço na rede grossa, que não passa do preço na rede fina. E uma solução fina sempre produz uma grossa, então, se não há grossa, não há fina.</p>
+<p class="why">Para quê: são <code>Refines.bound_le</code> e <code>Refines.infeasible</code>.</p></li>
+</ol>
+</details>
+</section>
+
+<section aria-labelledby="mapa">
+<h2 id="mapa">5. O que está provado e o que vem depois</h2>
+<div class="scroll"><table class="status">
+<thead><tr><th scope="col">Passo</th><th scope="col">Situação</th><th scope="col">O que diz, ou o que falta</th></tr></thead>
+<tbody>
+<tr><td>Rotas viáveis<br><code>Basic.lean</code></td><td><span class="tag done">definido</span></td><td>As definições que os passos clássicos usam.</td></tr>
+<tr><td>MTZ<br><code>exists_mtz_iff</code></td><td><span class="tag done">provado</span></td><td>Existe <i>u</i> exatamente quando não há subciclo. Vale também com <i>u</i> entre 1 e <i>n</i>.</td></tr>
+<tr><td>Arcos para rotas<br><code>exists_routes</code></td><td><span class="tag done">provado</span></td><td>Sem ciclo e com graus no máximo 1, os arcos vêm de rotas.</td></tr>
+<tr><td>Modelo com cargas<br><code>model_iff</code></td><td><span class="tag done">provado</span></td><td>Com demandas positivas, modelo e rotas viáveis coincidem.</td></tr>
+<tr><td>Janelas de tempo<br><code>exists_serves_iff</code>, <code>model_timeWindows_iff</code></td><td><span class="tag done">provado</span></td><td>O horário mais cedo decide, e o modelo com tempos coincide com as rotas pontuais.</td></tr>
+<tr><td>Forma das soluções<br><code>CellFlow.shape</code></td><td><span class="tag done">provado</span></td><td>Na rede de células, cada nave fica parada ou segue um único caminho.</td></tr>
+<tr><td>Validade<br><code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code></td><td><span class="tag done">provado</span></td><td>O limite inferior da relaxação vale para o problema real, supondo preços e descartes corretos.</td></tr>
+<tr><td>Refinamento<br><code>Refines.bound_le</code>, <code>Cells.refines_refine</code></td><td><span class="tag done">provado</span></td><td>O ótimo da relaxação não diminui com células menores, se os preços não caem e os descartes são herdados. Toda divisão mais fina pode ser consertada para cumprir isso.</td></tr>
+<tr><td>Convergência dos limites</td><td><span class="tag plan">não provado</span></td><td>Falta provar em Lean que o ótimo da relaxação converge quando as células encolhem. Isso pede hipóteses sobre custo, preços e descartes, e o limite é o ótimo de uma versão regularizada do problema, que pode ser menor que o real.</td></tr>
+<tr><td>Máximo dos limites reportados</td><td><span class="tag plan">não provado</span></td><td>Falta tratar o maior número que um solver já devolveu ao longo de várias divisões. É a resposta ao solver interrompido.</td></tr>
+<tr><td>Preços certificados</td><td><span class="tag plan">não provado</span></td><td>Falta escrever em Lean o custo da mecânica orbital e provar, para ele, que os preços calculados cumprem <code>price_le</code>.</td></tr>
+<tr><td>Custos e limite de veículos nos modelos clássicos</td><td><span class="tag plan">não iniciado</span></td><td>Falta incluir os dois nas definições dos passos 4a a 4e. Sem custo, aqueles teoremas falam de viabilidade, não de ótimo.</td></tr>
+</tbody></table></div>
+<p>Dois detalhes sobre as dependências. <code>model_iff</code> usa <code>exists_routes</code> e os lemas sobre arcos, mas não usa <code>exists_mtz_iff</code>: o modelo com cargas repete o argumento de crescimento, com a carga no lugar da posição. E <code>exists_routes</code> é usado duas vezes, com clientes em <code>model_iff</code> e com visitas em <code>CellFlow.shape</code>.</p>
+<p>Até as janelas de tempo, tudo é fato clássico sobre modelos conhecidos, e parte já tinha prova em Lean em outros repositórios, citados na <a href="#o-que">seção 1</a>. Da rede de células em diante, os enunciados são os do artigo sobre o problema interplanetário, apresentado <a href="#inter">antes do passo 4f</a>.</p>
+</section>
+
+<section aria-labelledby="conferir">
+<h2 id="conferir">6. Como conferir</h2>
+<p>O <code>elan</code> instala e escolhe a versão do Lean; o <code>lake</code> compila o projeto. Na raiz do repositório:</p>
+<pre tabindex="0" data-example><code>cd vrp-lean
+export PATH=$HOME/.elan/bin:$PATH
+lake build
+lake test</code></pre>
+<ul>
+<li><code>lake build</code> compila o que <code>VrpLean.lean</code> importa, hoje os nove arquivos de <code>VrpLean/</code>. Um arquivo fora dessa lista não seria conferido. Terminar sem erro e sem aviso de <code>sorry</code> significa que todas as provas foram aceitas.</li>
+<li><code>lake test</code> compila <code>VrpLeanTest.lean</code>, com os exemplos pequenos e a auditoria dos axiomas.</li>
+</ul>
+<p>Em uma máquina nova, baixe antes a parte já compilada da Mathlib, a biblioteca de matemática do Lean. O comando <code>lake exe cache get</code>, com a lista exata de módulos, está no <code>README.md</code>. Rodá-lo sem a lista baixa a biblioteca inteira.</p>
+<p>Um experimento para ver o árbitro trabalhar: em <code>VrpLeanTest.lean</code>, troque <code>[[0, 1], [2, 3]]</code> por <code>[[0, 1, 2], [3]]</code> no primeiro <code>example</code> e rode <code>lake test</code>. A compilação deve falhar no campo da capacidade. Desfaça a troca em seguida.</p>
+<h4>O que é <code>sorry</code></h4>
+<p>É um buraco declarado. Escrito no lugar de uma prova, faz o Lean aceitar o enunciado e emitir um aviso, útil enquanto se trabalha. Um teorema que depende de um <code>sorry</code> não está provado. Para procurar:</p>
+<pre tabindex="0" data-example><code>grep -rnw sorry VrpLean VrpLeanTest.lean</code></pre>
+<p>O resultado esperado é nenhuma linha.</p>
+<h4>O que são os axiomas</h4>
+<p>Um axioma é um enunciado aceito sem prova. Alguém poderia declarar um axioma falso e provar qualquer coisa a partir dele, então interessa saber de quais cada teorema depende. O teste pergunta e compara a resposta:</p>
+<pre tabindex="0"><code>/-- info: 'VRP.model_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms model_iff</code></pre>
+<ul class="read">
+<li><code>#print axioms model_iff</code> lista todos os axiomas usados, inclusive de forma indireta, pelos lemas e pela Mathlib.</li>
+<li><code>#guard_msgs in</code> faz a compilação falhar se a resposta for diferente do comentário acima dela. Um <code>sorry</code> escondido em qualquer dependência apareceria na lista como <code>sorryAx</code>.</li>
+</ul>
+<p>Os três nomes que aparecem são os axiomas padrão do Lean, usados por quase toda a Mathlib:</p>
+<ul>
+<li><code>propext</code>: dois enunciados equivalentes podem ser tratados como iguais.</li>
+<li><code>Classical.choice</code>: de um tipo que se sabe não ser vazio, pode-se escolher um elemento. Daí sai o raciocínio “ou vale, ou não vale”.</li>
+<li><code>Quot.sound</code>: ao agrupar elementos por uma relação, elementos relacionados caem no mesmo grupo.</li>
+</ul>
+<p>A auditoria cobre doze resultados: <code>exists_mtz_iff</code>, <code>exists_mtz_bounded_iff</code>, <code>Instance.Feasible.exists_mtz</code>, <code>exists_routes</code>, <code>model_iff</code>, <code>model_timeWindows_iff</code>, <code>CellFlow.shape</code>, <code>Mission.bound_le</code>, <code>Mission.isEmpty_solution</code>, <code>Refines.bound_le</code>, <code>Cells.ofBoxes</code> e <code>Cells.refines_refine</code>. Alguns resultados desta página não têm linha própria nela, como <code>mtz_succ_iff</code>, <code>exists_serves_iff</code> e <code>Refines.infeasible</code>. O que a auditoria não cobre de nenhum deles é o sentido das definições, e isso se confere lendo-as.</p>
+</section>
+
+<section aria-labelledby="evolucao">
+<h2 id="evolucao">7. Como o projeto evoluiu</h2>
+<ol>
+<li>Rotas viáveis e MTZ: as definições de base e a primeira equivalência, entre desigualdades e ausência de subciclos.</li>
+<li>Dos arcos às rotas e o modelo com cargas: a volta que faltava, e com ela a primeira equivalência completa entre um modelo inteiro e as rotas.</li>
+<li>Janelas de tempo: o mesmo resultado com horários.</li>
+<li>Rede de células: o primeiro passo do problema interplanetário, com <code>exists_routes</code> reaproveitado sem mudança.</li>
+<li>Validade: a ligação entre o problema em tempo contínuo e a relaxação.</li>
+<li>Refinamento: a comparação entre duas relaxações e, em seguida, o conserto das células finas e as hipóteses do artigo escritas sobre caixas.</li>
+</ol>
+<p>A revisão das definições e dos textos encontrou dois problemas que o compilador não tinha como acusar:</p>
+<ul>
+<li>A definição de caminho permitia, além do caminho, uma transferência direta do depósito para o depósito, embora o texto dissesse que a nave usava só os pares do caminho. O teorema estava provado e dizia menos do que parecia. A linha <code>no_direct</code>, em <code>IsPath</code>, fechou a brecha.</li>
+<li>O texto do modelo chamava <i>u<sub>i</sub></i> de “a carga recolhida”. As restrições só obrigam <i>u<sub>i</sub></i> a ser pelo menos essa carga. O teorema não mudou; a descrição, sim.</li>
+</ul>
+<p>Os dois casos ilustram o limite dito na <a href="#lean">seção 2</a>: o compilador confere as provas, e a leitura confere os enunciados.</p>
+</section>
+
+<section aria-labelledby="glossario">
+<h2 id="glossario">8. Glossário</h2>
+<dl class="gl">
+<dt>Arco</dt><dd>Ligação direta de um cliente para o seguinte. A variável <i>x<sub>ij</sub></i> vale 1 quando o arco é usado. <a href="#exemplo">Seção 3</a>.</dd>
+<dt>Axioma</dt><dd>Enunciado aceito sem prova. O projeto usa só os três padrão do Lean. <a href="#conferir">Seção 6</a>.</dd>
+<dt>Big-M (<i>M</i>)</dt><dd>Constante grande que desliga uma desigualdade quando a variável binária vale 0. Nas restrições MTZ, <i>M</i> ≥ <i>n</i>; no modelo com cargas, a constante é a capacidade <i>Q</i>; nas janelas de tempo, a condição é <code>LargeEnough</code>. <a href="#mtz">Seção 4b</a>.</dd>
+<dt>Caixa</dt><dd>As partidas e durações que ligam uma célula de tempo a outra. <a href="#valid">Seção 4g</a>.</dd>
+<dt>Célula de tempo</dt><dd>Um dos intervalos em que a relaxação divide o tempo. <a href="#inter">Antes da seção 4f</a>.</dd>
+<dt>Fecho transitivo (<code>TransGen</code>)</dt><dd>A relação “alcança em um ou mais passos”, criada a partir da relação “tem arco para”. <a href="#mtz">Seção 4b</a>.</dd>
+<dt>Janela de tempo</dt><dd>Intervalo em que o serviço de um cliente pode começar. <a href="#time">Seção 4e</a>.</dd>
+<dt>Lean 4</dt><dd>Linguagem de programação e assistente de provas em que o projeto é escrito. <a href="#lean">Seção 2</a>.</dd>
+<dt>Limite inferior</dt><dd>Número menor ou igual ao custo de toda solução. <a href="#valid">Seção 4g</a>.</dd>
+<dt>Mathlib</dt><dd>Biblioteca de matemática do Lean, de onde vêm somas finitas, conjuntos finitos e corpos ordenados. <a href="#conferir">Seção 6</a>.</dd>
+<dt>MTZ</dt><dd>Restrições de Miller, Tucker e Zemlin, que proíbem subciclos com um número crescente por cliente. <a href="#mtz">Seção 4b</a>.</dd>
+<dt>Núcleo (<i lang="en">kernel</i>)</dt><dd>Parte pequena do Lean que confere a prova final, qualquer que tenha sido o modo de construí-la. <a href="#lean">Seção 2</a>.</dd>
+<dt>Preço</dt><dd>Custo atribuído a uma ligação entre células. Supõe-se que não passe do custo real de nenhuma viagem que caiba nela. <a href="#valid">Seção 4g</a>.</dd>
+<dt>Relaxação</dt><dd>Versão mais permissiva de um problema, cujo ótimo serve de limite inferior para o do original. <a href="#inter">Antes da seção 4f</a>.</dd>
+<dt><code>sorry</code></dt><dd>Buraco declarado em uma prova. O projeto não tem nenhum. <a href="#conferir">Seção 6</a>.</dd>
+<dt>Subciclo</dt><dd>Ciclo entre clientes que não passa pelo depósito. <a href="#mtz">Seção 4b</a>.</dd>
+<dt>Tática</dt><dd>Comando que constrói parte de uma prova, como <code>decide</code> ou <code>simp</code>. <a href="#lean">Seção 2</a>.</dd>
+<dt>Viável</dt><dd>Conjunto de rotas não vazias que visita cada cliente uma vez e respeita a capacidade. <a href="#basic">Seção 4a</a>.</dd>
+<dt>Visita</dt><dd>Na rede de células, um alvo com a célula de chegada e a de partida. <a href="#cells">Seção 4f</a>.</dd>
+<dt>VRP</dt><dd>Problema de roteamento de veículos: atender clientes com rotas que saem do depósito e voltam a ele. <a href="#o-que">Seção 1</a>.</dd>
+</dl>
+</section>
+</main>
+<footer><p>Esta página descreve o repositório em 30 de dezembro de 2026. Os trechos de Lean são cópias exatas dos arquivos.</p></footer>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const POS = [[45, 150], [110, 50], [210, 50], [275, 150]];
+const DEPOT = [160, 215];
+const IDS = [0, 1, 2, 3];
+const CAPACITY = 2;
+const PRESETS = [
+  ["Exemplo da página", [[0, 1], [2, 3]]],
+  ["Subciclo", [[1, 2], [2, 3], [3, 1]]],
+  ["Capacidade estourada", [[0, 1], [1, 2]]],
+  ["Dois sucessores", [[0, 1], [0, 2]]],
+  ["Nenhum arco", []],
+];
+let x = IDS.map(() => IDS.map(() => 0));
+
+const svgEl = (name, attrs, text) => {
+  const el = document.createElementNS(NS, name);
+  Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+  if (text !== undefined) el.textContent = text;
+  return el;
+};
+
+const arrow = (svg, p, q, cls, dashed, apart = 0) => {
+  const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const bend = dashed ? apart : 16;
+  const c = [(p[0] + q[0]) / 2 + (bend * (q[1] - p[1])) / len, (p[1] + q[1]) / 2 - (bend * (q[0] - p[0])) / len];
+  const toward = (from, to, r) => {
+    const d = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    return [from[0] + ((to[0] - from[0]) * r) / d, from[1] + ((to[1] - from[1]) * r) / d];
+  };
+  const start = toward(p, c, 18);
+  const tip = toward(q, c, 19);
+  const base = toward(q, c, 29);
+  const n = [(-(tip[1] - base[1]) * 5) / 10, ((tip[0] - base[0]) * 5) / 10];
+  svg.append(
+    svgEl("path", { class: `arc ${cls}${dashed ? " dash" : ""}`, d: `M${start} Q${c} ${base}` }),
+    svgEl("path", { class: `h${cls}`, d: `M${tip} L${base[0] + n[0]},${base[1] + n[1]} L${base[0] - n[0]},${base[1] - n[1]}Z` }),
+  );
+};
+
+const analyze = () => {
+  const out = IDS.map((i) => IDS.filter((j) => x[i][j]));
+  const into = IDS.map((j) => IDS.filter((i) => x[i][j]));
+  const reach = x.map((row) => row.map(Boolean));
+  IDS.forEach((k) => IDS.forEach((i) => IDS.forEach((j) => {
+    reach[i][j] = reach[i][j] || (reach[i][k] && reach[k][j]);
+  })));
+  const cyclic = IDS.filter((i) => reach[i][i]);
+  const u = IDS.map((i) => IDS.filter((k) => reach[k][i]).length + 1);
+  const degreeOk = IDS.every((i) => out[i].length <= 1 && into[i].length <= 1);
+  const routes = [];
+  if (degreeOk) {
+    IDS.filter((i) => !into[i].length).forEach((first) => {
+      const route = [first];
+      while (out[route.at(-1)].length) route.push(out[route.at(-1)][0]);
+      routes.push(route);
+    });
+  }
+  return { out, into, cyclic, u, degreeOk, routes };
+};
+
+const render = () => {
+  const { out, into, cyclic, u, degreeOk, routes } = analyze();
+  const svg = svgEl("svg", { viewBox: "0 0 320 245", role: "img", "aria-label": "Desenho dos arcos escolhidos" });
+  if (degreeOk) {
+    routes.forEach((route) => {
+      const apart = route.length === 1 ? 10 : 0;
+      arrow(svg, DEPOT, POS[route[0]], "a", true, apart);
+      arrow(svg, POS[route.at(-1)], DEPOT, "a", true, apart);
+    });
+  }
+  IDS.forEach((i) => out[i].forEach((j) => {
+    const bad = (cyclic.includes(i) && cyclic.includes(j)) || out[i].length > 1 || into[j].length > 1;
+    arrow(svg, POS[i], POS[j], bad ? "bad" : "a", false);
+  }));
+  svg.append(svgEl("rect", { class: "dep", x: 147, y: 202, width: 26, height: 26, rx: 3 }));
+  svg.append(svgEl("text", { x: 160, y: 215.5, style: "fill:var(--bg)" }, "D"));
+  IDS.forEach((i) => {
+    svg.append(svgEl("circle", { class: "node", cx: POS[i][0], cy: POS[i][1], r: 15 }));
+    svg.append(svgEl("text", { x: POS[i][0], y: POS[i][1] + 0.5 }, i));
+  });
+  document.querySelector("#draw").replaceChildren(svg);
+
+  document.querySelectorAll("#mx button").forEach((button) => {
+    const on = x[button.dataset.i][button.dataset.j];
+    button.textContent = on;
+    button.setAttribute("aria-pressed", Boolean(on));
+  });
+
+  const lines = [];
+  const crowded = IDS.filter((i) => out[i].length > 1 || into[i].length > 1);
+  lines.push(degreeOk
+    ? ["good", "Grau: cada cliente tem no máximo um sucessor e um predecessor."]
+    : ["fail", `Grau: há mais de um sucessor ou predecessor em ${crowded.join(", ")}.`]);
+  lines.push(cyclic.length
+    ? ["fail", `Subciclo: seguindo os arcos, volta-se ao mesmo cliente (${cyclic.join(", ")}). Nenhum u satisfaz as restrições MTZ da seção 4b.`]
+    : ["good", `Sem subciclo: u = (${u.join(", ")}) satisfaz as restrições MTZ da seção 4b.`]);
+  if (degreeOk && !cyclic.length) {
+    lines.push(["good", `Os arcos vêm das rotas [${routes.map((r) => `[${r.join(", ")}]`).join(", ")}].`]);
+    const heavy = routes.filter((r) => r.length > CAPACITY);
+    lines.push(heavy.length
+      ? ["fail", `Capacidade: a rota [${heavy[0].join(", ")}] leva ${heavy[0].length}, e o veículo carrega ${CAPACITY}.`]
+      : ["good", `Capacidade: nenhuma rota leva mais que ${CAPACITY}.`]);
+  } else {
+    lines.push(["fail", "Não existe conjunto de rotas que visite cada cliente uma vez com exatamente esses arcos."]);
+  }
+  document.querySelector("#out").replaceChildren(...lines.map(([cls, text]) => {
+    const li = document.createElement("li");
+    li.className = cls;
+    li.textContent = text;
+    return li;
+  }));
+};
+
+const load = (arcs) => {
+  x = IDS.map((i) => IDS.map((j) => Number(arcs.some(([a, b]) => a === i && b === j))));
+  render();
+};
+
+const cell = (tag, text, scope) => {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  if (scope) el.scope = scope;
+  return el;
+};
+
+const body = document.querySelector("#mx tbody");
+const head = cell("tr");
+head.append(cell("td"), ...IDS.map((j) => cell("th", j, "col")));
+body.append(head, ...IDS.map((i) => {
+  const row = cell("tr");
+  row.append(cell("th", i, "row"), ...IDS.map((j) => {
+    if (i === j) return cell("td", "0");
+    const td = cell("td");
+    const button = cell("button");
+    button.type = "button";
+    Object.assign(button.dataset, { i, j });
+    button.setAttribute("aria-label", `arco de ${i} para ${j}`);
+    button.addEventListener("click", () => {
+      x[i][j] = 1 - x[i][j];
+      render();
+    });
+    td.append(button);
+    return td;
+  }));
+  return row;
+}));
+document.querySelector("#presets").append(...PRESETS.map(([name, arcs]) => {
+  const button = cell("button", name);
+  button.type = "button";
+  button.addEventListener("click", () => load(arcs));
+  return button;
+}));
+load(PRESETS[0][1]);
+
+const where = cell("a");
+where.className = "where";
+where.href = "#sumario";
+where.hidden = true;
+document.body.prepend(where);
+const headings = [...document.querySelectorAll("main h2, main h3")];
+const locate = () => {
+  const current = headings.findLast((h) => h.getBoundingClientRect().top < 72);
+  where.hidden = !current;
+  if (current) where.textContent = current.textContent;
+};
+// Safari does not put scrollable blocks in the tab order by itself.
+const focusable = () => document.querySelectorAll("pre").forEach((pre) => {
+  if (pre.scrollWidth > pre.clientWidth) pre.tabIndex = 0;
+  else pre.removeAttribute("tabindex");
+});
+addEventListener("scroll", locate, { passive: true });
+addEventListener("resize", focusable);
+document.addEventListener("toggle", focusable, true);
+locate();
+focusable();
+</script>
+</body>
+</html>
