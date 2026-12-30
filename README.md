@@ -24,7 +24,10 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `Exact` | The regularized optimum is at most the real one, and the bounds converge to the real one if the cost is lower semicontinuous | `VRP.Mission.optimum_envelope_le`, `VRP.tendsto_optimum_of_lowerSemicontinuous` |
 | `Hohmann` | Between circular orbits, given that an arc conserves energy and angular momentum, each squared burn is at least that of the Hohmann transfer, whatever the plane, shape and duration, and so is the total | `VRP.State.floor_inner`, `VRP.State.floor_outer`, `VRP.State.floor_total` |
 | `Hohmann` | If every transfer costs at least the burns of some arc, the Hohmann cost is a valid floor for the prices | `VRP.Mission.ArcCost.hohmann_le`, `VRP.Cells.raise` |
-| `Lambert` | The velocities of the Lancaster-Blanchard form of the Lambert problem are those of an arc, for every value of its unknown, so their burns respect the Hohmann floor | `VRP.Lambert.depart_onArc`, `VRP.Lambert.arrive_onArc`, `VRP.Lambert.floor` |
+| `Lambert` | For every value of the unknown of the Lancaster-Blanchard form, the two velocities share energy and angular momentum and the conic from the first position passes through the second, so each burn respects the Hohmann floor | `VRP.Lambert.through`, `VRP.Lambert.floor_each`, `VRP.Lambert.floor` |
+| `TimeOfFlight` | The time of flight of the form strictly decreases in the unknown, across the parabolic case; every positive duration has exactly one root; two evaluations enclose the roots of a whole box | `VRP.Tof.strictAntiOn_TF`, `VRP.Tof.existsUnique_root`, `VRP.Tof.root_mem_box` |
+| `LambertCost` | The cost of a transfer as a function of the two radii, the angle and the duration, and its Hohmann floor | `VRP.Lambert.transferCost`, `VRP.Lambert.unknown_spec`, `VRP.Lambert.hohmann_le_transferCost` |
+| `Orbital` | The same cost in a mission, with the angle given by the dates and the motion of the bodies; prices raised to the Hohmann floor stay valid | `VRP.Bodies.cost`, `VRP.Bodies.hohmann_le_leg`, `VRP.Bodies.raise` |
 | `BoxBound` | A few computed values, with bounds on their error and on how fast the cost changes, give a lower bound over a whole box; bounds on pieces give a bound on the box | `VRP.sampled_bound`, `VRP.cover_bound` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
@@ -45,8 +48,9 @@ problem, which may be below the real one. The hypotheses on the cells are in `Ti
 
 - Costs in the classical models, and a limit on the number of vehicles there.
 - The running maximum of the bounds a solver reports.
-- The time equation of the Lambert problem, which gives the unknown of `Lambert` from the duration, and prices
-  certified for the resulting cost. That this cost is the burns of a real arc is a hypothesis (`Mission.ArcCost`).
+- That the time of flight of `TimeOfFlight` is the duration of the actual arc, which the paper cites from the
+  literature. So `transferCost` is the cost given by the formula.
+- Prices computed for each box: the evaluations and their error bounds enter as hypotheses.
 - The derivatives that would give the rates of change `sampled_bound` asks for (`SlowOn`).
 
 ## Sources and related work

@@ -49,3 +49,15 @@ A fórmula de Lancaster e Blanchard escreve o arco entre duas posições por mei
 Valores em alguns pontos, com o erro da conta e a rapidez com que o custo varia, dão uma cota para a caixa inteira. A rapidez ainda é hipótese: provar isso pede derivadas.
 
 A explicação da convergência passou por duas leituras. A primeira achou quatro erros no texto, nenhum nos teoremas. Um deles: no exemplo do salto, a página dizia que o preço da ligação não passa de 0, o que só vale para ao menos uma das ligações. A segunda mostrou que a hipótese de estadia mínima não negativa é uma comodidade da prova: dá para dispensá-la.
+
+### Passo 12. O tempo de voo
+A incógnita da fórmula de Lambert sai de uma equação: o tempo de voo tem de ser igual à duração pedida. Era preciso provar que essa equação tem uma única solução. O artigo faz isso derivando em relação à incógnita, com séries perto do caso parabólico. A prova em Lean compara duas incógnitas ao longo do outro parâmetro, o do ângulo, em que a derivada tem a mesma forma simples nos três casos (elipse, parábola e hipérbole). Não usa séries.
+
+Consequência prática: duas contas, em cantos opostos, cercam a solução para uma caixa inteira de ângulos e durações.
+
+Foi preciso baixar a parte de cálculo da Mathlib, 627 arquivos. O espaço livre do Mac ficou em 7,8 GB.
+
+### Passo 13. O custo com datas
+O custo deixou de ser uma função qualquer. Agora é a soma das duas queimas da fórmula, com o ângulo calculado pelas datas e pelo movimento dos corpos, como no artigo. O piso de Hohmann vale para ele nas duas convenções do artigo para o ângulo de 180 graus.
+
+O teste: raios 1 e 49, posições opostas, duração 125π, que é meio período da elipse entre as duas órbitas. A incógnita dá 0 e o custo é exatamente o de Hohmann. Isso confere a escala do tempo da fórmula em um caso conhecido.

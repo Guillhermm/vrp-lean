@@ -11,6 +11,9 @@ import VrpLean.BoxCosts
 import VrpLean.Refinement
 import VrpLean.Hohmann
 import VrpLean.Lambert
+import VrpLean.TimeOfFlight
+import VrpLean.LambertCost
+import VrpLean.Orbital
 import VrpLean.BoxBound
 import VrpLean.Envelope
 import VrpLean.Limit

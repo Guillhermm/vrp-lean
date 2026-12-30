@@ -284,4 +284,79 @@ example (i j : Option (Fin 1)) : jumpMission.envelope jumpCost i j 0 1 = 0 ∧ j
 /-- info: 'VRP.tendsto_optimum_of_lowerSemicontinuous' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms tendsto_optimum_of_lowerSemicontinuous
 
+section Real
+
+open Real
+
+/-- Opposite positions at radii 1 and 49, half a period of the ellipse between them: the root of the time equation is 0
+and the cost is that of the Hohmann transfer, so the floor is attained. -/
+example : Lambert.unknown 1 49 π (125 * π) = 0 ∧
+    Lambert.transferCost 1 49 π (125 * π) = Lambert.hohmannCost 1 49 := by
+  have hc : Lambert.chord 1 49 π = 50 := by
+    rw [Lambert.chord, cos_pi, show (1 : ℝ) ^ 2 + 49 ^ 2 - 2 * 1 * 49 * -1 = 50 ^ 2 by norm_num]
+    exact sqrt_sq (by norm_num)
+  have hs : Lambert.halfPerimeter 1 49 π = 50 := by
+    rw [Lambert.halfPerimeter, hc]
+    norm_num
+  have hl : Lambert.angleParameter 1 49 π = 0 := by simp [Lambert.angleParameter]
+  have h7 : √(49 : ℝ) = 7 := by
+    rw [show (49 : ℝ) = 7 ^ 2 by norm_num]
+    exact sqrt_sq (by norm_num)
+  have h5 : √((50 : ℝ) / 2) = 5 := by
+    rw [show (50 : ℝ) / 2 = 5 ^ 2 by norm_num]
+    exact sqrt_sq (by norm_num)
+  have h250 : √((2 : ℝ) / 50 ^ 3) = 1 / 250 := by
+    rw [show (2 : ℝ) / 50 ^ 3 = (1 / 250) ^ 2 by norm_num]
+    exact sqrt_sq (by norm_num)
+  have h75 : √((2 : ℝ) * 1 * 49 / (1 + 49)) = 7 / 5 := by
+    rw [show (2 : ℝ) * 1 * 49 / (1 + 49) = (7 / 5) ^ 2 by norm_num]
+    exact sqrt_sq (by norm_num)
+  have h0 : Tof.TF 0 0 = π / 2 := by simp [Tof.TF]
+  have hu : Lambert.unknown 1 49 π (125 * π) = 0 := by
+    have h := Lambert.unknown_spec (r₁ := 1) (r₂ := 49) (φ := π) (d := 125 * π) one_pos (by norm_num) (by norm_num)
+      ⟨pi_pos.le, by linarith [pi_pos]⟩ (by positivity)
+    rw [hl, hs, h250] at h
+    have e : Tof.TF (Lambert.unknown 1 49 π (125 * π)) 0 = Tof.TF 0 0 := by
+      rw [h.2, h0]
+      ring
+    exact (Tof.strictAntiOn_TF (l := 0) (by norm_num) one_pos).injOn h.1 (by norm_num) e
+  have hy : Tof.Y 0 0 = 1 := by simp [Tof.Y]
+  refine ⟨hu, ?_⟩
+  have e1 : (Lambert.departure 1 49 π (125 * π)).burnSq (1 / √1) = (2 / 5) ^ 2 := by
+    simp only [Lambert.departure, hu, hl, hc, hs, h5, hy, one_mul, h7, sin_pi_div_two, sqrt_one, Lambert.depart,
+      State.burnSq]
+    norm_num
+  have e2 : (Lambert.arrival 1 49 π (125 * π)).burnSq (1 / √49) = (4 / 35) ^ 2 := by
+    simp only [Lambert.arrival, hu, hl, hc, hs, h5, hy, one_mul, h7, sin_pi_div_two, Lambert.arrive, State.burnSq]
+    norm_num
+  rw [Lambert.transferCost, e1, e2, sqrt_sq (by norm_num), sqrt_sq (by norm_num), Lambert.hohmannCost, h75, h7, sqrt_one,
+    show (7 : ℝ) / 5 / 1 - 1 / 1 = 2 / 5 by norm_num, show (7 : ℝ) / 5 / 49 - 1 / 7 = -(4 / 35) by norm_num, abs_neg,
+    abs_of_pos (by norm_num), abs_of_pos (by norm_num)]
+
+end Real
+
+/-- info: 'VRP.Lambert.through' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.through
+
+/-- info: 'VRP.Tof.strictAntiOn_TF' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.strictAntiOn_TF
+
+/-- info: 'VRP.Tof.existsUnique_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.existsUnique_root
+
+/-- info: 'VRP.Tof.root_mem_box' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.root_mem_box
+
+/-- info: 'VRP.Tof.cosh_branch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.cosh_branch
+
+/-- info: 'VRP.Lambert.unknown_spec' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.unknown_spec
+
+/-- info: 'VRP.Lambert.hohmann_le_transferCost' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.hohmann_le_transferCost
+
+/-- info: 'VRP.Bodies.hohmann_le_leg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Bodies.hohmann_le_leg
+
 end VRP
