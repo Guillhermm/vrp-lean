@@ -177,4 +177,10 @@ example : Refines hopCells hopCell fun _ => 0 where
 /-- info: 'VRP.Refines.bound_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Refines.bound_le
 
+/-- info: 'VRP.Cells.ofBoxes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cells.ofBoxes
+
+/-- info: 'VRP.Cells.refines_refine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Cells.refines_refine
+
 end VRP

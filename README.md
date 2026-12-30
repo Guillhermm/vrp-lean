@@ -16,7 +16,7 @@ Machine-checked proofs about vehicle routing problems, in Lean 4 with Mathlib.
 | `CellNetwork` | In the cell relaxation of the interplanetary problem, each craft uses nothing or exactly one path from the depot to the depot that visits each target at most once | `VRP.CellFlow.shape` |
 | `Validity` | Every solution of the interplanetary problem maps to a solution of its cell relaxation that costs no more | `VRP.Mission.Solution.relax` |
 | `Validity` | So a lower bound for the relaxation is a lower bound for the problem, and if the relaxation has no solution neither has the problem | `VRP.Mission.bound_le`, `VRP.Mission.isEmpty_solution` |
-| `Refinement` | Finer cells give bounds at least as good, if dropped pairs stay dropped and prices do not fall | `VRP.Refines.bound_le` |
+| `Refinement` | The optimum of the relaxation does not decrease with finer cells, if dropped pairs stay dropped and prices do not fall; any finer cells can be repaired to meet this | `VRP.Refines.bound_le`, `VRP.Cells.refines_refine` |
 
 The MTZ constraints are `u i - u j + M * x i j ≤ M - 1` for `i ≠ j`, with `M` at least the number `n` of customers.
 `M = n` is the classical form and `M = n + 1` gives `u i - u j + (n + 1) * x i j ≤ n` (`VRP.mtz_succ_iff`).
@@ -25,13 +25,34 @@ The number of vehicles is not limited in `Model` and `TimeWindows`; from `CellNe
 
 Everything up to `TimeWindows` is a classical fact about standard models. It is the base for the
 files from `CellNetwork` on. In those the transfer cost is an arbitrary function: that the prices of the time cells are
-below the real costs is a hypothesis (`Cells.price_le`), not something proved from orbital mechanics.
+below the real costs (`Cells.price_le`) and that no usable pair is dropped (`Cells.safe_drop`) are hypotheses, not
+something proved from orbital mechanics. `Cells.ofBoxes` states them over boxes of departure time and duration.
 
 ## Not here yet
 
 - Costs in the classical models, and a limit on the number of vehicles there.
 - That the bounds converge as the cells shrink.
+- The running maximum of the bounds a solver reports.
 - The transfer cost of orbital mechanics, and prices certified for it.
+
+## Sources and related work
+
+- MTZ constraints: C. E. Miller, A. W. Tucker, R. A. Zemlin, *Journal of the ACM* 7(4), 1960,
+  [doi:10.1145/321043.321046](https://doi.org/10.1145/321043.321046).
+- Load variables: usually credited to R. V. Kulkarni and P. R. Bhave, 1985,
+  [doi:10.1016/0377-2217(85)90284-X](https://doi.org/10.1016/0377-2217(85)90284-X), as corrected by I. Kara, G. Laporte
+  and T. Bektaş, [doi:10.1016/S0377-2217(03)00377-1](https://doi.org/10.1016/S0377-2217(03)00377-1). The attribution
+  comes from later papers and is still to be checked in the originals.
+- Big-M time constraints: M. Desrochers, J. K. Lenstra, M. W. P. Savelsbergh, F. Soumis, 1988,
+  [CWI](https://ir.cwi.nl/pub/2036/2036D.pdf).
+
+Routing in Lean elsewhere:
+
+- [formal-papers](https://github.com/google-deepmind/formal-papers) proves that the MTZ constraints describe single tours
+  and compares them with the Dantzig-Fulkerson-Johnson constraints (`SubtourElimination`).
+- [sequence-routing-formulations](https://github.com/bernalde/sequence-routing-formulations) decodes a position model to
+  routes and proves that a timing is feasible exactly when the earliest schedule meets the windows, the same fact as
+  `VRP.exists_serves_iff`.
 
 ## Check it
 

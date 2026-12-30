@@ -156,7 +156,8 @@ def tripCost (P : Mission V K R) (t : R) (p : List (V × R × R)) (e : R) : R :=
   | [] => 0
   | s :: p => P.costFrom none t (s :: p) e
 
-/-- One trip per craft, possibly empty, that together visit every target exactly once. -/
+/-- One trip per craft, possibly empty, that together visit every target exactly once, within
+capacity and budget. -/
 structure Solution (P : Mission V K R) where
   launch : K → R
   stops : K → List (V × R × R)

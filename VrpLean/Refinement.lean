@@ -1,10 +1,13 @@
 import VrpLean.Validity
 
 /-!
-# Finer cells give bounds at least as good
+# Finer cells never lower the optimum of the relaxation
 
 When every cell of `N'` lies in a cell of `N`, dropped pairs stay dropped and prices do not fall, every solution of the
-finer relaxation maps to one of the coarser relaxation that costs no more (`CellRelaxation.coarsen`).
+finer relaxation maps to one of the coarser relaxation that costs no more (`CellRelaxation.coarsen`). Any choice of
+finer cells can be repaired to meet those conditions (`Cells.refine`).
+
+This is about optimal values. A solver stopped early on the finer cells may still report a lower number.
 -/
 
 namespace VRP
@@ -157,5 +160,34 @@ theorem Refines.bound_le [Fintype V] [Fintype C] [Fintype C'] [Fintype K] {P : M
     (h : CellRelaxation N' z w u) : β ≤ ∑ k, ∑ i, ∑ c, ∑ j, ∑ c', N'.price i c j c' * z k i c j c' := by
   obtain ⟨z', w', h', hle⟩ := h.coarsen hπ
   exact (hβ z' w' u h').trans hle
+
+/-- If the coarser relaxation has no solution, neither has the finer one. -/
+theorem Refines.infeasible [Fintype V] [Fintype C] [Fintype C'] [Fintype K] {P : Mission V K R}
+    {N' : Cells C' P} {N : Cells C P} {π : C' → C} (hπ : Refines N' N π)
+    (hN : ∀ z w u, ¬ CellRelaxation N z w u) : ∀ z w u, ¬ CellRelaxation N' z w u := fun _ _ u h => by
+  obtain ⟨z, w, h', _⟩ := h.coarsen hπ
+  exact hN z w u h'
+
+/-- Finer cells repaired against `N`: children of dropped pairs are dropped and no child is cheaper than its parent.
+The result is again a valid choice of cells: drops stay safe and prices stay below the costs. -/
+def Cells.refine {P : Mission V K R} (N' : Cells C' P) (N : Cells C P) (π : C' → C)
+    (lower_le : ∀ e, N.lower (π e) ≤ N'.lower e) (le_upper : ∀ e, N'.upper e ≤ N.upper (π e)) : Cells C' P where
+  lower := N'.lower
+  upper := N'.upper
+  cover := N'.cover
+  kept i e j e' := N'.kept i e j e' ∧ N.kept i (π e) j (π e')
+  price i e j e' := max (N'.price i e j e') (N.price i (π e) j (π e'))
+  safe_drop i e j e' t t' hij h1 h2 h3 h4 h :=
+    ⟨N'.safe_drop i e j e' t t' hij h1 h2 h3 h4 h, N.safe_drop i _ j _ t t' hij ((lower_le e).trans h1)
+      (h2.trans (le_upper e)) ((lower_le e').trans h3) (h4.trans (le_upper e')) h⟩
+  price_le i e j e' t t' hk h1 h2 h3 h4 h :=
+    max_le (N'.price_le i e j e' t t' hk.1 h1 h2 h3 h4 h) (N.price_le i _ j _ t t' hk.2 ((lower_le e).trans h1)
+      (h2.trans (le_upper e)) ((lower_le e').trans h3) (h4.trans (le_upper e')) h)
+
+omit [IsStrictOrderedRing R] in
+theorem Cells.refines_refine {P : Mission V K R} (N' : Cells C' P) (N : Cells C P) (π : C' → C)
+    (lower_le : ∀ e, N.lower (π e) ≤ N'.lower e) (le_upper : ∀ e, N'.upper e ≤ N.upper (π e)) :
+    Refines (N'.refine N π lower_le le_upper) N π :=
+  ⟨lower_le, le_upper, fun _ _ _ _ h => h.2, fun _ _ _ _ _ => le_max_right _ _⟩
 
 end VRP
