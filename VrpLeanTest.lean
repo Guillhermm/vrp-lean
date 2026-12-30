@@ -409,6 +409,18 @@ end Real
 /-- info: 'VRP.Tof.root_mem_box' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Tof.root_mem_box
 
+/-- info: 'VRP.Refines.infeasible' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Refines.infeasible
+
+/-- info: 'VRP.Lambert.hohmann_le_burns' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Lambert.hohmann_le_burns
+
+/-- info: 'VRP.Tof.hasDerivAt_TF_x' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.hasDerivAt_TF_x
+
+/-- info: 'VRP.Tof.root_anti' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms Tof.root_anti
+
 /-- info: 'VRP.Tof.cosh_branch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs in #print axioms Tof.cosh_branch
 
