@@ -1,0 +1,19 @@
+name = "vrp-lean"
+version = "0.1.0"
+defaultTargets = ["VrpLean"]
+testDriver = "VrpLeanTest"
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "VrpLean"
+
+[[lean_lib]]
+name = "VrpLeanTest"
